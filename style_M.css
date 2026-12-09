@@ -1,0 +1,602 @@
+/* ==========================================
+   TŁO STRONY (CIEMNA SIATKA + AMBIENT GLOW)
+   ========================================== */
+
+body {
+    background-color: #0e0e14;
+    background-image:
+        radial-gradient(circle at 18% 12%, rgba(116, 77, 255, 0.22), transparent 42%),
+        radial-gradient(circle at 84% 22%, rgba(56, 189, 248, 0.13), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(139, 92, 246, 0.16), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    background-attachment: fixed;
+    color: #f1f1f5;
+    min-height: 100vh;
+}
+
+#site {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 28px;
+}
+
+/* ==========================================
+   HEADER (GLASSMORPHISM)
+   ========================================== */
+
+header.header-container {
+    width: 95%;
+    max-width: 1440px;
+    margin: 20px auto 0 auto;
+    padding: 14px 28px;
+    background:
+        radial-gradient(circle at 15% 50%, rgba(116, 77, 255, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 50%, rgba(56, 189, 248, 0.08), transparent 45%),
+        rgba(20, 20, 30, 0.52);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(139, 92, 246, 0.24);
+    border-radius: 22px;
+    box-shadow:
+        0 14px 40px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    z-index: 600;
+    transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logo-spark {
+    font-size: 22px;
+    background: linear-gradient(135deg, #38bdf8 0%, #a855f7 55%, #744dff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 8px rgba(116, 77, 255, 0.55));
+    animation: pulse-spark 3s infinite ease-in-out;
+}
+
+@keyframes pulse-spark {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(116, 77, 255, 0.45)); }
+    50% { transform: scale(1.1); filter: drop-shadow(0 0 12px rgba(116, 77, 255, 0.75)); }
+}
+
+.brand-name {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.3px;
+    color: #ffffff;
+}
+
+.version-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    background: rgba(116, 77, 255, 0.14);
+    border: 1px solid rgba(116, 77, 255, 0.3);
+    border-radius: 999px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: #c4b5fd;
+}
+
+.badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #a855f7;
+    box-shadow: 0 0 6px #a855f7;
+}
+
+/* Środek headera */
+.header-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+}
+
+.header-title {
+    font-family: "Bookman", URW Bookman L, serif;
+    font-size: 23px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+    text-shadow: 0 0 18px rgba(116, 77, 255, 0.35);
+}
+
+.header-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.status-pulse {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8b5cf6;
+    box-shadow: 0 0 8px #8b5cf6;
+    animation: status-glow 2s infinite ease-in-out;
+}
+
+@keyframes status-glow {
+    0%, 100% { opacity: 0.6; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 12px #744dff; }
+}
+
+/* Prawa strona headera (Słoneczko + Koło zębate) */
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.control-icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.72);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.25s ease;
+}
+
+.control-icon-btn:hover {
+    color: #ffffff;
+    background: rgba(116, 77, 255, 0.22);
+    border-color: rgba(139, 92, 246, 0.55);
+    box-shadow: 0 0 14px rgba(116, 77, 255, 0.35);
+    transform: translateY(-1px);
+}
+
+.gear-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(139, 92, 246, 0.38);
+    background: rgba(25, 25, 38, 0.72);
+    color: #e9e5ff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(116, 77, 255, 0.22);
+    transition: all 0.25s ease;
+}
+
+.gear-btn svg {
+    transition: transform 0.35s ease;
+}
+
+.gear-btn:hover {
+    color: #ffffff;
+    border-color: rgba(139, 92, 246, 0.8);
+    box-shadow: 0 0 18px rgba(116, 77, 255, 0.48);
+    transform: scale(1.05);
+}
+
+.gear-btn.open {
+    background: linear-gradient(135deg, #835eff, #663df5);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    box-shadow: 0 0 22px rgba(116, 77, 255, 0.65);
+}
+
+.gear-btn.open svg {
+    transform: rotate(90deg);
+}
+
+.gear-badge-dot {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #c084fc;
+    border: 1.5px solid #161622;
+    box-shadow: 0 0 8px #c084fc;
+}
+
+/* ==========================================
+   OKIENKO USTAWIEŃ (GLASSMORPHISM)
+   ========================================== */
+
+#settings-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 8, 14, 0.35);
+    backdrop-filter: blur(5px);
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 105px 3% 25px 25px;
+    z-index: 500;
+
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+#settings-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#settings-modal {
+    width: 290px;
+    max-width: 90vw;
+    background: rgba(22, 22, 34, 0.78);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    color: #f1f1f5;
+    border: 1px solid rgba(139, 92, 246, 0.32);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow:
+        0 18px 45px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    font-family: "Segoe UI", system-ui, sans-serif;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+
+    transform-origin: top right;
+    transform: translateY(-12px) scale(0.95);
+    transition: transform 0.25s ease, background-color 0.3s ease, color 0.3s ease;
+}
+
+#settings-overlay.open #settings-modal {
+    transform: translateY(0) scale(1);
+}
+
+#settings-modal h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.setting-row {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+#Back-Btn {
+    width: 100%;
+    padding: 11px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    background: linear-gradient(135deg, #835eff, #663df5);
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(116, 77, 255, 0.4);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#Back-Btn:hover {
+    transform: translateY(-1px) scale(1.02);
+    box-shadow: 0 0 24px rgba(116, 77, 255, 0.65);
+}
+
+/* ==========================================
+   NAWIGACJA (CENTROWANA SZKLANA PIGUŁKA)
+   ========================================== */
+
+nav.nav-container {
+    width: fit-content;
+    max-width: 95%;
+    margin: 16px auto 0 auto;
+    padding: 6px;
+    background: rgba(20, 20, 30, 0.6);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(139, 92, 246, 0.2);
+    border-radius: 999px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    position: sticky;
+    top: 14px;
+    z-index: 150;
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
+    padding: 8px 20px;
+    border-radius: 999px;
+    transition: all 0.25s ease;
+    border: 1px solid transparent;
+}
+
+.nav-icon {
+    opacity: 0.72;
+    transition: opacity 0.2s;
+}
+
+.nav-link:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.nav-link:hover .nav-icon {
+    opacity: 1;
+}
+
+.nav-link.active {
+    color: #ffffff;
+    font-weight: 600;
+    background: linear-gradient(135deg, #835eff 0%, #663df5 100%);
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow:
+        0 0 18px rgba(116, 77, 255, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.nav-link.active::after {
+    content: "";
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 44%;
+    height: 3px;
+    border-radius: 999px;
+    background: #a855f7;
+    box-shadow: 0 0 10px #a855f7;
+}
+
+.nav-link.active .nav-icon {
+    opacity: 1;
+}
+
+.nav-divider {
+    width: 1px;
+    height: 15px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 0 4px;
+}
+
+/* ==========================================
+   FOOTER (GLASSMORPHISM)
+   ========================================== */
+
+footer.footer-container {
+    width: 95%;
+    max-width: 1440px;
+    margin: 24px auto 0 auto;
+    padding: 22px 30px;
+    background:
+        radial-gradient(circle at 10% 30%, rgba(116, 77, 255, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.12), transparent 45%),
+        rgba(20, 20, 30, 0.55);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(139, 92, 246, 0.24);
+    border-radius: 22px;
+    box-shadow:
+        0 14px 40px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    font-family: "Segoe UI", system-ui, sans-serif;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.footer-left {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.footer-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    margin-top: 2px;
+}
+
+.footer-status-pill {
+    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+}
+
+.footer-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.footer-links a {
+    text-decoration: none;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.65);
+    transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+    color: #ffffff;
+}
+
+.footer-divider {
+    width: 1px;
+    height: 13px;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.footer-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.footer-socials {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.footer-copy {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+/* ==========================================
+   LIGHT MODE
+   ========================================== */
+
+body.light-mode {
+    background-color: #f3f3fa;
+    background-image:
+        radial-gradient(circle at 18% 12%, rgba(116, 77, 255, 0.12), transparent 42%),
+        radial-gradient(circle at 84% 22%, rgba(56, 189, 248, 0.1), transparent 38%),
+        linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+    color: #1a1a24;
+}
+
+body.light-mode header.header-container,
+body.light-mode footer.footer-container {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(116, 77, 255, 0.25);
+    box-shadow: 0 10px 30px rgba(116, 77, 255, 0.1);
+}
+
+body.light-mode .brand-name,
+body.light-mode .header-title {
+    color: #1a1a24;
+    text-shadow: none;
+}
+
+body.light-mode .header-status,
+body.light-mode .footer-sub,
+body.light-mode .footer-copy {
+    color: rgba(26, 26, 36, 0.6);
+}
+
+body.light-mode .version-badge {
+    background: rgba(116, 77, 255, 0.1);
+    color: #663df5;
+}
+
+body.light-mode .control-icon-btn,
+body.light-mode .gear-btn {
+    background: rgba(255, 255, 255, 0.85);
+    border-color: rgba(0, 0, 0, 0.12);
+    color: #3f3f50;
+}
+
+body.light-mode .control-icon-btn:hover,
+body.light-mode .gear-btn:hover,
+body.light-mode .gear-btn.open {
+    background: linear-gradient(135deg, #835eff, #663df5);
+    color: #ffffff;
+    border-color: transparent;
+}
+
+body.light-mode nav.nav-container {
+    background: rgba(255, 255, 255, 0.78);
+    border-color: rgba(116, 77, 255, 0.22);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
+}
+
+body.light-mode .nav-link,
+body.light-mode .footer-links a {
+    color: rgba(26, 26, 36, 0.65);
+}
+
+body.light-mode .nav-link:hover,
+body.light-mode .footer-links a:hover {
+    color: #1a1a24;
+}
+
+body.light-mode .nav-link.active {
+    color: #ffffff;
+}
+
+body.light-mode .nav-divider,
+body.light-mode .footer-divider {
+    background: rgba(0, 0, 0, 0.12);
+}
+
+body.light-mode .footer-status-pill {
+    background: rgba(116, 77, 255, 0.08);
+    border-color: rgba(116, 77, 255, 0.2);
+    color: #3f3f50;
+}
+
+body.light-mode #settings-modal {
+    background: rgba(255, 255, 255, 0.86);
+    color: #1a1a24;
+    border-color: rgba(116, 77, 255, 0.25);
+}
+
+body.light-mode .setting-row {
+    color: #1a1a24;
+}
+
+body.light-mode .slider {
+    background-color: #d4d4e0;
+    border-color: rgba(0, 0, 0, 0.15);
+}

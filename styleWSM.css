@@ -1,0 +1,1573 @@
+/* ==========================================
+   WORKSPACE (MAIN)
+   ========================================== */
+
+main#workspace {
+    width: 95%;
+    height: 80vh;
+    min-height: 80vh;
+    margin: 20px auto;
+    padding: 20px 24px 24px;
+    background: linear-gradient(180deg, #1b1b20 0%, #16161a 100%);
+    color: #f1f1f5;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    overflow: hidden;
+}
+
+/* Wewnętrzna nawigacja */
+.workspace-nav {
+    width: fit-content;
+    padding: 5px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.tab-btn {
+    padding: 8px 32px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    color: rgba(255, 255, 255, 0.65);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    transition: all 0.25s ease;
+}
+
+.tab-btn:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.tab-btn.active {
+    color: #ffffff;
+    background: linear-gradient(135deg, #835eff, #663df5);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 0 18px rgba(116, 77, 255, 0.55);
+}
+
+/* Kontenery zakładek */
+.tab-panel {
+    display: none;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+}
+
+.tab-panel.active {
+    display: flex;
+}
+
+/* Wspólny nagłówek okienek */
+.panel-header {
+    padding: 13px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.ai-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ai-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(116, 77, 255, 0.18);
+    border: 1px solid rgba(116, 77, 255, 0.45);
+    color: #a98eff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+.ai-name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.ai-sub {
+    font-size: 11px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: #744dff;
+    box-shadow: 0 0 10px #744dff;
+}
+
+/* ==========================================
+   WARIANT 1: CODE (49% + 2% + 49%)
+   ========================================== */
+
+#tab-code {
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2%;
+}
+
+.chat-panel {
+    width: 49%;
+    height: 100%;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(116, 77, 255, 0.14), transparent 55%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.08), transparent 50%),
+        #1e1e24;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.chat-messages {
+    flex: 1;
+    padding: 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.msg {
+    max-width: 82%;
+    padding: 11px 15px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.msg-user {
+    align-self: flex-end;
+    background: rgba(116, 77, 255, 0.25);
+    border: 1px solid rgba(139, 105, 255, 0.4);
+    color: #f4f2ff;
+    border-bottom-right-radius: 4px;
+}
+
+.msg-ai-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 88%;
+}
+
+.ai-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #a98eff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    margin-top: 2px;
+}
+
+.msg-ai {
+    max-width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #e6e6ec;
+    border-bottom-left-radius: 4px;
+}
+
+.chat-input-box {
+    margin: 14px;
+    padding: 12px 14px;
+    background-color: rgba(15, 15, 19, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s;
+}
+
+.chat-input-box:focus-within {
+    border-color: rgba(116, 77, 255, 0.6);
+}
+
+.auto-grow {
+    width: 100%;
+    min-height: 24px;
+    max-height: 110px;
+    resize: none;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f1f1f5;
+    font-family: inherit;
+    font-size: 14px;
+    overflow-y: auto;
+}
+
+.chat-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.attach-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.attached-name {
+    font-size: 12px;
+    opacity: 0.7;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    color: rgba(255, 255, 255, 0.65);
+    background-color: transparent;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-btn:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.send-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #835eff, #663df5);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(116, 77, 255, 0.45);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.send-btn:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 20px rgba(116, 77, 255, 0.75);
+}
+
+/* Panel kodu: start 50% maina, max 75% maina */
+.code-panel {
+    width: 49%;
+    min-height: 50%;
+    max-height: 75%;
+    background-color: #151519;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.code-tabs {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.code-tab {
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    color: rgba(255, 255, 255, 0.65);
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    transition: all 0.2s ease;
+}
+
+.code-tab:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.code-tab.active {
+    color: #ffffff;
+    background: linear-gradient(135deg, #835eff, #663df5);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 0 12px rgba(116, 77, 255, 0.45);
+}
+
+.code-output {
+    padding: 18px;
+    overflow: auto;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: #d4d4d8;
+    white-space: pre-wrap;
+}
+
+/* Kolorowanie składni */
+.c-tag {
+    color: #60a5fa;
+}
+
+.c-attr {
+    color: #c084fc;
+}
+
+.c-str {
+    color: #4ade80;
+}
+
+.c-sel {
+    color: #facc15;
+}
+
+.c-prop {
+    color: #93c5fd;
+}
+
+.c-val {
+    color: #f472b6;
+}
+
+.copy-btn {
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    background-color: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    transition: 0.2s;
+}
+
+.copy-btn:hover {
+    background-color: #744dff;
+    border-color: #744dff;
+    color: #ffffff;
+}
+
+/* ==========================================
+   WARIANT 2: VISUAL (84% podgląd + 14% czat)
+   ========================================== */
+
+#tab-visual {
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.visual-preview {
+    width: 100%;
+    height: 84%;
+    background-color: #151519;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.window-dots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.window-dots span:not(.preview-title) {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.preview-title {
+    margin-left: 8px;
+    font-size: 13px;
+}
+
+.preview-url {
+    font-size: 12px;
+    opacity: 0.5;
+    font-weight: 400;
+}
+
+#live-frame {
+    width: 100%;
+    flex: 1;
+    border: none;
+    background: #14141a;
+}
+
+.visual-chat {
+    width: 100%;
+    height: 14%;
+    padding: 10px 16px;
+    background-color: #1e1e24;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fixed-input {
+    flex: 1;
+    height: 100%;
+    resize: none;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f1f1f5;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 4px;
+}
+
+.visual-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ==========================================
+   WARIANT 3: FILES (95% szerokości, auto wysokość)
+   ========================================== */
+
+#tab-files {
+    justify-content: center;
+    align-items: flex-start;
+    overflow-y: auto;
+}
+
+.files-panel {
+    width: 95%;
+    height: auto;
+    background-color: #1e1e24;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.files-count {
+    font-size: 12px;
+    opacity: 0.6;
+    font-weight: 400;
+}
+
+.file-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.file-row {
+    padding: 13px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.2s;
+}
+
+.file-row:last-child {
+    border-bottom: none;
+}
+
+.file-row:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.file-name {
+    font-size: 14px;
+    font-weight: 500;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.file-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+}
+
+.file-badge.html {
+    background: rgba(249, 115, 22, 0.2);
+    color: #fb923c;
+}
+
+.file-badge.css {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+}
+
+.file-badge.js {
+    background: rgba(234, 179, 8, 0.2);
+    color: #facc15;
+}
+
+.file-badge.json {
+    background: rgba(34, 197, 94, 0.2);
+    color: #4ade80;
+}
+
+.file-size {
+    font-size: 13px;
+    opacity: 0.6;
+    margin-right: 20px;
+}
+
+.file-btns {
+    display: flex;
+    gap: 8px;
+}
+
+.file-action-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #f1f1f5;
+    transition: 0.2s;
+}
+
+.file-action-btn.primary {
+    background: linear-gradient(135deg, #835eff, #663df5);
+    border-color: transparent;
+}
+
+.file-action-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+}
+
+/* ==========================================
+   LIGHT MODE DLA WORKSPACE
+   ========================================== */
+
+body.light-mode main#workspace {
+    background: #ffffff;
+    color: #1a1a1a;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
+}
+
+body.light-mode .workspace-nav {
+    background-color: #f0f0f6;
+}
+
+body.light-mode .tab-btn {
+    color: #4a4a55;
+}
+
+body.light-mode .tab-btn.active {
+    color: #ffffff;
+}
+
+body.light-mode .ai-sub {
+    color: rgba(0, 0, 0, 0.55);
+}
+
+body.light-mode .chat-panel,
+body.light-mode .visual-chat,
+body.light-mode .files-panel {
+    background: #f5f5fa;
+}
+
+body.light-mode .code-panel {
+    background-color: #fafafa;
+}
+
+body.light-mode .code-tab {
+    color: rgba(0, 0, 0, 0.45);
+}
+
+body.light-mode .code-tab.active {
+    color: #1a1a1a;
+}
+
+body.light-mode .code-output {
+    color: #1a1a1a;
+}
+
+body.light-mode .c-tag {
+    color: #2563eb;
+}
+
+body.light-mode .c-attr {
+    color: #9333ea;
+}
+
+body.light-mode .c-str {
+    color: #16a34a;
+}
+
+body.light-mode .c-sel {
+    color: #ca8a04;
+}
+
+body.light-mode .c-prop {
+    color: #0284c7;
+}
+
+body.light-mode .c-val {
+    color: #db2777;
+}
+
+body.light-mode .chat-input-box {
+    background-color: #ffffff;
+}
+
+body.light-mode .auto-grow,
+body.light-mode .fixed-input {
+    color: #1a1a1a;
+}
+
+body.light-mode .icon-btn {
+    color: #4a4a55;
+}
+
+body.light-mode .msg-user {
+    background: #744dff;
+    color: #ffffff;
+}
+
+body.light-mode .msg-ai {
+    background-color: #e8e8f2;
+    color: #1a1a1a;
+}
+
+body.light-mode .copy-btn,
+body.light-mode .file-action-btn:not(.primary) {
+    color: #1a1a1a;
+    background-color: #e8e8f2;
+}
+
+/* ==========================================
+   KOLOROWANIE SKŁADNI (VS CODE DARK+)
+   ========================================== */
+.tok-tag {
+    color: #569cd6;
+}
+
+.tok-attr {
+    color: #9cdcfe;
+}
+
+.tok-str {
+    color: #ce9178;
+}
+
+.tok-sel {
+    color: #d7ba7d;
+}
+
+.tok-prop {
+    color: #9cdcfe;
+}
+
+.tok-val {
+    color: #ce9178;
+}
+
+.tok-kw {
+    color: #c586c0;
+}
+
+.tok-fn {
+    color: #dcdcaa;
+}
+
+.tok-num {
+    color: #b5cea8;
+}
+
+.tok-com {
+    color: #6a9955;
+    font-style: italic;
+}
+
+/* Kolory VS Code (Light Mode) */
+body.light-mode .code-tab {
+    color: #4a4a55;
+    background-color: #e8e8f2;
+    border-color: rgba(0, 0, 0, 0.12);
+}
+
+body.light-mode .code-tab.active {
+    color: #ffffff;
+}
+
+body.light-mode .tok-tag {
+    color: #800000;
+}
+
+body.light-mode .tok-attr {
+    color: #e50000;
+}
+
+body.light-mode .tok-str {
+    color: #a31515;
+}
+
+body.light-mode .tok-sel {
+    color: #800000;
+}
+
+body.light-mode .tok-prop {
+    color: #e50000;
+}
+
+body.light-mode .tok-val {
+    color: #0451a5;
+}
+
+body.light-mode .tok-kw {
+    color: #af00db;
+}
+
+body.light-mode .tok-fn {
+    color: #795e26;
+}
+
+body.light-mode .tok-num {
+    color: #098658;
+}
+
+body.light-mode .tok-com {
+    color: #008000;
+}
+
+/* ==========================================
+   ŁADNY SCROLLBAR (CZAT, KOD, PLIKI)
+   ========================================== */
+.code-output::-webkit-scrollbar,
+.chat-messages::-webkit-scrollbar,
+.auto-grow::-webkit-scrollbar,
+#tab-files::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+.code-output::-webkit-scrollbar-track,
+.chat-messages::-webkit-scrollbar-track,
+.auto-grow::-webkit-scrollbar-track,
+#tab-files::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.code-output::-webkit-scrollbar-thumb,
+.chat-messages::-webkit-scrollbar-thumb,
+.auto-grow::-webkit-scrollbar-thumb,
+#tab-files::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+}
+
+.code-output::-webkit-scrollbar-thumb:hover,
+.chat-messages::-webkit-scrollbar-thumb:hover,
+.auto-grow::-webkit-scrollbar-thumb:hover,
+#tab-files::-webkit-scrollbar-thumb:hover {
+    background: #744dff;
+}
+
+/* Light Mode scrollbar */
+body.light-mode .code-output::-webkit-scrollbar-thumb,
+body.light-mode .chat-messages::-webkit-scrollbar-thumb,
+body.light-mode .auto-grow::-webkit-scrollbar-thumb,
+body.light-mode #tab-files::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+body.light-mode .code-output::-webkit-scrollbar-thumb:hover,
+body.light-mode .chat-messages::-webkit-scrollbar-thumb:hover,
+body.light-mode .auto-grow::-webkit-scrollbar-thumb:hover,
+body.light-mode #tab-files::-webkit-scrollbar-thumb:hover {
+    background: #744dff;
+}
+
+/* ==========================================
+   ZMIANA NAZWY PROJEKTU I POBIERANIE FOLDERU
+   ========================================== */
+
+.project-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.project-name-input {
+    background: rgba(116, 77, 255, 0.14);
+    border: 1px solid #744dff;
+    border-radius: 8px;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 4px 10px;
+    outline: none;
+    width: 200px;
+    box-shadow: 0 0 12px rgba(116, 77, 255, 0.35);
+}
+
+.rename-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.rename-btn:hover {
+    color: #ffffff;
+    background: rgba(116, 77, 255, 0.2);
+    border-color: rgba(116, 77, 255, 0.45);
+}
+
+.files-header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.download-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+}
+
+/* Light Mode */
+body.light-mode .project-name-input {
+    background: #ffffff;
+    color: #1a1a1a;
+}
+
+body.light-mode .rename-btn {
+    color: rgba(0, 0, 0, 0.55);
+}
+
+body.light-mode .rename-btn:hover {
+    color: #744dff;
+    background: rgba(116, 77, 255, 0.12);
+}
+
+/* ==========================================
+   PRZYCISK ODŚWIEŻANIA W VISUAL
+   ========================================== */
+
+.preview-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.refresh-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.7);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.refresh-btn:hover {
+    color: #ffffff;
+    background: rgba(116, 77, 255, 0.25);
+    border-color: rgba(116, 77, 255, 0.5);
+}
+
+.refresh-btn.spinning svg {
+    animation: spin-refresh 0.45s ease;
+}
+
+@keyframes spin-refresh {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* Light Mode */
+body.light-mode .refresh-btn {
+    color: #4a4a55;
+    background: #e8e8f2;
+    border-color: rgba(0, 0, 0, 0.12);
+}
+
+body.light-mode .refresh-btn:hover {
+    color: #ffffff;
+    background: #744dff;
+    border-color: #744dff;
+}
+
+/* ==========================================
+   SPÓJNY GLASSMORPHISM DLA WORKSPACE
+   ========================================== */
+
+main#workspace {
+    max-width: 1440px;
+    background:
+        radial-gradient(circle at 20% 15%, rgba(116, 77, 255, 0.1), transparent 45%),
+        rgba(20, 20, 30, 0.55);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(139, 92, 246, 0.22);
+    box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.chat-panel,
+.visual-chat,
+.files-panel {
+    background:
+        radial-gradient(circle at 15% 20%, rgba(116, 77, 255, 0.12), transparent 55%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.07), transparent 50%),
+        rgba(22, 22, 32, 0.62);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-color: rgba(255, 255, 255, 0.09);
+}
+
+.code-panel,
+.visual-preview {
+    background: rgba(15, 15, 22, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-color: rgba(255, 255, 255, 0.09);
+}
+
+body.light-mode main#workspace {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(116, 77, 255, 0.22);
+}
+
+body.light-mode .chat-panel,
+body.light-mode .visual-chat,
+body.light-mode .files-panel {
+    background: rgba(245, 245, 252, 0.82);
+}
+
+body.light-mode .code-panel,
+body.light-mode .visual-preview {
+    background: rgba(250, 250, 255, 0.88);
+}
+
+/* ==========================================
+   POZIOMY SCROLLBAR DLA ZAKŁADEK KODU
+   ========================================== */
+
+.code-panel .panel-header {
+    gap: 12px;
+}
+
+.code-tabs {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 2px 6px 2px;
+    margin-bottom: -4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(139, 92, 246, 0.45) transparent;
+}
+
+.code-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.copy-btn {
+    flex-shrink: 0;
+}
+
+.code-tabs::-webkit-scrollbar {
+    height: 4px;
+}
+
+.code-tabs::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 999px;
+}
+
+.code-tabs::-webkit-scrollbar-thumb {
+    background: rgba(139, 92, 246, 0.4);
+    border-radius: 999px;
+    transition: background 0.2s ease;
+}
+
+.code-tabs::-webkit-scrollbar-thumb:hover {
+    background: #744dff;
+}
+
+/* Light Mode */
+body.light-mode .code-tabs::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+body.light-mode .code-tabs::-webkit-scrollbar-thumb {
+    background: rgba(116, 77, 255, 0.35);
+}
+
+body.light-mode .code-tabs::-webkit-scrollbar-thumb:hover {
+    background: #744dff;
+}
+
+/* ==========================================
+   RYSOWANIE W VISUAL + ZAŁĄCZNIKI NA CZACIE
+   ========================================== */
+
+.draw-tools {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    border-radius: 999px;
+}
+
+.draw-tools.open {
+    display: flex;
+}
+
+.color-swatches {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.color-dot {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.color-dot:hover {
+    transform: scale(1.18);
+}
+
+.color-dot.active {
+    border-color: #ffffff;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.65);
+    transform: scale(1.15);
+}
+
+.color-picker-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.color-picker-btn input[type="color"] {
+    width: 32px;
+    height: 32px;
+    border: none;
+    padding: 0;
+    background: transparent;
+    transform: scale(1.4);
+}
+
+.refresh-btn.active {
+    color: #ffffff;
+    background: linear-gradient(135deg, #835eff, #663df5);
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 14px rgba(116, 77, 255, 0.6);
+}
+
+/* Załączniki i zrzuty z rysunkiem w dymkach czatu */
+.msg {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.msg-img {
+    max-width: 100%;
+    max-height: 240px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    object-fit: contain;
+    background: #14141a;
+}
+
+.msg-sketch-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.msg-sketch-tag {
+    width: fit-content;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(168, 85, 247, 0.28);
+    border: 1px solid rgba(192, 132, 252, 0.4);
+    color: #e9d5ff;
+}
+
+.msg-file-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 12.5px;
+}
+
+body.light-mode .draw-tools {
+    background: #f0f0f8;
+    border-color: rgba(116, 77, 255, 0.25);
+}
+
+body.light-mode .color-dot.active {
+    border-color: #1a1a24;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.25);
+}
+
+/* ==========================================
+   POPRAWKA KLIKALNOŚCI IKON + SORTOWANIE I STATUS W FILES
+   ========================================== */
+
+.refresh-btn svg,
+.rename-btn svg,
+.control-icon-btn svg,
+.gear-btn svg {
+    pointer-events: none;
+}
+
+.files-sort-bar {
+    padding: 10px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.02);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.sort-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.sort-buttons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.sort-btn {
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    color: rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s ease;
+}
+
+.sort-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.sort-btn.active {
+    color: #ffffff;
+    background: rgba(116, 77, 255, 0.28);
+    border-color: rgba(139, 92, 246, 0.6);
+    box-shadow: 0 0 10px rgba(116, 77, 255, 0.3);
+}
+
+.sort-arrow {
+    font-size: 11px;
+    opacity: 0.85;
+}
+
+/* Status gotowości przy pliku */
+.status-select {
+    padding: 5px 10px;
+    margin-right: 16px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    border-radius: 999px;
+    outline: none;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f1f1f5;
+    transition: all 0.2s ease;
+}
+
+.status-select option {
+    background-color: #1b1b24;
+    color: #f1f1f5;
+}
+
+.status-select.status-ready {
+    background: rgba(34, 197, 94, 0.16);
+    border-color: rgba(34, 197, 94, 0.45);
+    color: #4ade80;
+}
+
+.status-select.status-in-progress {
+    background: rgba(234, 179, 8, 0.16);
+    border-color: rgba(234, 179, 8, 0.45);
+    color: #facc15;
+}
+
+.status-select.status-draft {
+    background: rgba(148, 163, 184, 0.16);
+    border-color: rgba(148, 163, 184, 0.4);
+    color: #cbd5e1;
+}
+
+/* Light Mode */
+body.light-mode .files-sort-bar {
+    background: rgba(0, 0, 0, 0.02);
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+body.light-mode .sort-label {
+    color: rgba(26, 26, 36, 0.55);
+}
+
+body.light-mode .sort-btn {
+    color: #4a4a55;
+    background: #e8e8f2;
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+body.light-mode .sort-btn.active {
+    color: #ffffff;
+    background: #744dff;
+    border-color: #744dff;
+}
+
+body.light-mode .status-select option {
+    background-color: #ffffff;
+    color: #1a1a24;
+}
+
+body.light-mode .status-select.status-ready { color: #15803d; }
+body.light-mode .status-select.status-in-progress { color: #a16207; }
+body.light-mode .status-select.status-draft { color: #475569; }
+
+/* ==========================================
+   TABELARYCZNY UKŁAD KOLUMN W FILES (GRID)
+   ========================================== */
+
+.files-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.files-table-wrap::-webkit-scrollbar {
+    height: 6px;
+}
+
+.files-table-wrap::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.files-table-wrap::-webkit-scrollbar-thumb {
+    background: rgba(139, 92, 246, 0.35);
+    border-radius: 999px;
+}
+
+.files-table-wrap::-webkit-scrollbar-thumb:hover {
+    background: #744dff;
+}
+
+/* Wspólna siatka kolumn: Type | Name | Size | Status | Actions */
+.files-sort-bar,
+.file-row {
+    display: grid;
+    grid-template-columns:
+        minmax(68px, 0.55fr)
+        minmax(150px, 2.2fr)
+        minmax(78px, 0.7fr)
+        minmax(135px, 1fr)
+        170px;
+    align-items: center;
+    gap: 16px;
+    min-width: 620px;
+}
+
+.files-sort-bar {
+    padding: 9px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.files-sort-bar .sort-btn {
+    width: fit-content;
+    padding: 4px 10px;
+    margin-left: -10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.5);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    box-shadow: none;
+    transition: all 0.2s ease;
+}
+
+.files-sort-bar .sort-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.files-sort-bar .sort-btn.active {
+    color: #c4b5fd;
+    background: rgba(116, 77, 255, 0.16);
+    border-color: rgba(139, 92, 246, 0.35);
+    box-shadow: none;
+}
+
+.col-actions-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.35);
+    text-align: right;
+    padding-right: 4px;
+}
+
+.file-type {
+    display: flex;
+    align-items: center;
+}
+
+.file-row .file-name {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-row .file-size {
+    margin-right: 0;
+    white-space: nowrap;
+}
+
+.file-status {
+    display: flex;
+    align-items: center;
+}
+
+.file-row .status-select {
+    margin-right: 0;
+    max-width: 100%;
+}
+
+.file-row .file-btns {
+    justify-content: flex-end;
+    white-space: nowrap;
+}
+
+/* Light Mode */
+body.light-mode .files-sort-bar .sort-btn {
+    color: rgba(26, 26, 36, 0.55);
+    background: transparent;
+    border-color: transparent;
+}
+
+body.light-mode .files-sort-bar .sort-btn:hover {
+    color: #1a1a24;
+    background: rgba(0, 0, 0, 0.05);
+}
+
+body.light-mode .files-sort-bar .sort-btn.active {
+    color: #663df5;
+    background: rgba(116, 77, 255, 0.12);
+    border-color: rgba(116, 77, 255, 0.3);
+}
+
+body.light-mode .col-actions-label {
+    color: rgba(26, 26, 36, 0.4);
+}
+
+/* ==========================================
+   WYSZUKIWARKA PLIKÓW W FILES
+   ========================================== */
+
+.files-header {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.files-header-right {
+    flex-wrap: wrap;
+}
+
+.file-search-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.file-search-icon {
+    position: absolute;
+    left: 11px;
+    color: rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+    transition: color 0.2s ease;
+}
+
+.file-search-input {
+    width: 190px;
+    padding: 6px 28px 6px 32px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: #f1f1f5;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    outline: none;
+    transition: width 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.file-search-input::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.file-search-input:focus {
+    width: 230px;
+    background: rgba(116, 77, 255, 0.1);
+    border-color: rgba(139, 92, 246, 0.65);
+    box-shadow: 0 0 12px rgba(116, 77, 255, 0.28);
+}
+
+.file-search-wrap:focus-within .file-search-icon {
+    color: #c4b5fd;
+}
+
+.clear-search-btn {
+    position: absolute;
+    right: 8px;
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.clear-search-btn[hidden] {
+    display: none;
+}
+
+.clear-search-btn:hover {
+    background: #744dff;
+    color: #ffffff;
+}
+
+.files-empty {
+    padding: 28px 18px;
+    text-align: center;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.48);
+}
+
+/* Light Mode */
+body.light-mode .file-search-input {
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.14);
+    color: #1a1a24;
+}
+
+body.light-mode .file-search-input::placeholder {
+    color: rgba(26, 26, 36, 0.45);
+}
+
+body.light-mode .file-search-icon {
+    color: rgba(26, 26, 36, 0.45);
+}
+
+body.light-mode .clear-search-btn {
+    background: rgba(0, 0, 0, 0.1);
+    color: #1a1a24;
+}
+
+body.light-mode .files-empty {
+    color: rgba(26, 26, 36, 0.5);
+}

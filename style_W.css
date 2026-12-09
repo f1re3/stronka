@@ -1,0 +1,235 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body:not(.normal-cursor),
+body:not(.normal-cursor) * {
+    cursor: none !important;
+}
+
+body.normal-cursor #cursor {
+    display: none;
+}
+
+#cursor {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    border: 1px solid black;
+    border-radius: 50%;
+    pointer-events: none;
+    transform-origin: center;
+    z-index: 9999;
+
+    background: white;
+
+    box-shadow:
+        0 0 30px rgba(0, 0, 0, 0.15),
+        inset 0 0 20px rgba(255, 255, 255, 0.8);
+
+    pointer-events: none;
+    z-index: 9999;
+
+    transform: translate(-50%, -50%);
+
+    transition:
+        width .25s ease,
+        height .25s ease,
+        border-radius .25s ease;
+}
+
+#cursor.hover {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: black;
+    border: white 1px solid;
+    box-shadow: none;
+}
+
+body {
+    font-family: Bookman, URW Bookman L, serif;
+    overflow: hidden;
+}
+
+main {
+    min-height: 100vh;
+    background: #202020;
+    color: white;
+    padding: 50px;
+}
+
+#welcome {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 25px;
+    z-index: 1000;
+
+    transition:
+        opacity .8s ease,
+        transform .8s ease,
+        backdrop-filter .8s ease;
+    overflow: hidden;
+    background-color: #202020;
+}
+
+#welcome::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: url(./files/stratup_background.jpg);
+    background-size: cover;
+    background-position: center;
+    filter: blur(8px);
+    transform: scale(1.05);
+}
+
+#welcome.hide {
+    opacity: 0;
+    transform: scale(1.08);
+    backdrop-filter: blur(20px);
+    pointer-events: none;
+}
+
+#welcome h1 {
+    font-size: 55px;
+    color: whitesmoke;
+}
+
+#welcome button {
+    padding: 15px 35px;
+    font-size: 20px;
+    border: solid whitesmoke 1px;
+    border-radius: 12px;
+    cursor: pointer;
+    background: #744dff;
+    color: whitesmoke;
+    transition: .3s;
+}
+
+#welcome button:hover {
+    transform: scale(1.15);
+}
+
+@keyframes btn-pop {
+    0% {
+        transform: scale(1.15);
+    }
+
+    50% {
+        transform: scale(1.3);
+    }
+
+    100% {
+        transform: scale(1.15);
+    }
+}
+
+#enter.pop,
+#Back-Btn.pop {
+    animation: btn-pop 0.5s ease;
+}
+
+#C-cursor-text {
+    color: white;
+    font-size: 20px;
+    font-family: Bookman, URW Bookman L, serif;
+}
+
+#C-cursor {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 28px;
+}
+
+@keyframes switch-pop {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.2);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+.switch.pop {
+    animation: switch-pop 0.5s ease;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(255, 255, 255, 0.25);
+    border: 1px solid whitesmoke;
+    border-radius: 30px;
+    transition: background-color 0.3s ease;
+    cursor: pointer;
+}
+
+.slider::before {
+    content: "";
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: whitesmoke;
+    border-radius: 50%;
+    transition: transform 0.3s ease;
+}
+
+.switch input:checked+.slider {
+    background-color: #744dff;
+}
+
+.switch input:checked+.slider::before {
+    transform: translateX(24px);
+}
+
+body:not(.normal-cursor) ::-webkit-scrollbar,
+body:not(.normal-cursor) ::-webkit-scrollbar-track,
+body:not(.normal-cursor) ::-webkit-scrollbar-thumb {
+    cursor: none !important;
+}
+
+/* Normalny kursor - reakcja na wszystkie elementy interaktywne */
+body.normal-cursor button,
+body.normal-cursor a,
+body.normal-cursor label,
+body.normal-cursor .switch,
+body.normal-cursor .slider,
+body.normal-cursor .color-dot,
+body.normal-cursor input[type="checkbox"],
+body.normal-cursor input[type="color"],
+body.normal-cursor select {
+    cursor: pointer;
+}
+
+body.normal-cursor textarea,
+body.normal-cursor input[type="text"] {
+    cursor: text;
+}
