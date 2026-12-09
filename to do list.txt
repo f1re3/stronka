@@ -1,0 +1,15 @@
+wyjebac kursor
+
+dodac zarzadzanie plikami na zywo
+
+dodac wybor projektow 
+
+filtrowanie w plikach
+
+dodac gumke w visial
+
+poprawic wyglad welcome
+
+dodac logowanie, zmiana tego kolka ustawien na kolko o profilu ewentualnie dodac to kolko
+
+zrobic tego home i app maker

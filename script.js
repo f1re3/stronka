@@ -79,7 +79,7 @@ if (backBtn) {
             welcome.classList.remove("hide");
             cursor.classList.remove("hover");
         } else {
-            window.location.href = "main.html";
+            window.location.href = "index.html";
         }
     };
 }
