@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 [Daniel Sobiech]. All rights reserved. */
 const welcome = document.getElementById("welcome");
 const enterBtn = document.getElementById("enter");
 const backBtn = document.getElementById("Back-Btn");
