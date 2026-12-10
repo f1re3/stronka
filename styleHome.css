@@ -1,0 +1,825 @@
+/* Copyright (c) 2026 [Daniel Sobiech]. All rights reserved. */
+/* ==========================================
+   STRONA GŁÓWNA (HOME) - GLASSMORPHISM UI
+   ========================================== */
+
+main#home-main {
+    width: 95%;
+    max-width: 1440px;
+    min-height: auto;
+    margin: 22px auto 0 auto;
+    padding: 0;
+    background: transparent;
+    color: #f1f1f5;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+
+    display: flex;
+    flex-direction: column;
+    gap: 54px;
+}
+
+/* ==========================================
+   1. GŁÓWNY PANEL (HERO + KARTY + PROJEKTY)
+   ========================================== */
+
+.home-dashboard {
+    width: 100%;
+    padding: 26px;
+    background:
+        radial-gradient(circle at 18% 12%, rgba(116, 77, 255, 0.12), transparent 45%),
+        rgba(20, 20, 30, 0.55);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(139, 92, 246, 0.22);
+    border-radius: 24px;
+    box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* Hero Banner */
+.home-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 32px 34px;
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 82% 50%, rgba(139, 92, 246, 0.22), transparent 50%),
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.1), transparent 45%),
+        rgba(26, 26, 40, 0.65);
+    border: 1px solid rgba(139, 92, 246, 0.34);
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 680px;
+}
+
+.hero-title {
+    font-size: clamp(24px, 2.8vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: #ffffff;
+    margin: 0 0 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.hero-spark {
+    font-size: 24px;
+    background: linear-gradient(135deg, #38bdf8 0%, #a855f7 60%, #744dff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero-subtitle {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.68);
+    margin: 0;
+}
+
+/* Dekoracyjne pływające karty w rogu Hero */
+.hero-decor {
+    position: relative;
+    width: 240px;
+    height: 95px;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.floating-card {
+    position: absolute;
+    width: 126px;
+    height: 64px;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(168, 85, 247, 0.25);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+}
+
+.floating-card span {
+    display: block;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.floating-card span:nth-child(1) { width: 65%; background: rgba(168, 85, 247, 0.55); }
+.floating-card span:nth-child(2) { width: 88%; }
+.floating-card span:nth-child(3) { width: 45%; background: rgba(56, 189, 248, 0.45); }
+
+.card-top {
+    top: -6px;
+    right: 14px;
+    transform: rotate(6deg);
+}
+
+.card-bottom {
+    bottom: -10px;
+    right: 108px;
+    transform: rotate(-5deg);
+}
+
+/* Dwie karty przejścia: Website Maker i App Maker */
+.launcher-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.launcher-card {
+    padding: 26px 28px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.launcher-web {
+    background:
+        radial-gradient(circle at 20% 20%, rgba(116, 77, 255, 0.18), transparent 60%),
+        rgba(24, 24, 36, 0.65);
+}
+
+.launcher-app {
+    background:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.14), transparent 60%),
+        rgba(22, 26, 36, 0.65);
+}
+
+.launcher-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(139, 92, 246, 0.45);
+    box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
+}
+
+.launcher-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+}
+
+.launcher-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+}
+
+.icon-purple {
+    background: linear-gradient(135deg, #835eff, #663df5);
+    box-shadow: 0 0 20px rgba(116, 77, 255, 0.5);
+}
+
+.icon-cyan {
+    background: linear-gradient(135deg, #38bdf8, #744dff);
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+}
+
+.launcher-info h3 {
+    font-size: 19px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 8px 0;
+}
+
+.launcher-info p {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.62);
+    margin: 0 0 20px 0;
+}
+
+.cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: linear-gradient(135deg, #835eff 0%, #663df5 100%);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    box-shadow: 0 0 18px rgba(116, 77, 255, 0.45);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cta-btn:hover {
+    transform: translateY(-1px) scale(1.02);
+    box-shadow: 0 0 26px rgba(116, 77, 255, 0.72);
+}
+
+/* Sekcja Your Projects */
+.projects-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 4px;
+}
+
+.projects-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.projects-header h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+}
+
+.new-project-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #e9e5ff;
+    background: rgba(116, 77, 255, 0.14);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    border-radius: 10px;
+    transition: all 0.2s ease;
+}
+
+.new-project-btn:hover {
+    background: rgba(116, 77, 255, 0.28);
+    border-color: rgba(139, 92, 246, 0.7);
+    color: #ffffff;
+}
+
+.projects-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.project-card {
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: rgba(24, 24, 34, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.project-card:hover {
+    border-color: rgba(139, 92, 246, 0.4);
+    transform: translateY(-2px);
+}
+
+.project-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.project-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.proj-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+    flex-shrink: 0;
+}
+
+.proj-badge.html {
+    background: rgba(249, 115, 22, 0.16);
+    border: 1px solid rgba(249, 115, 22, 0.38);
+    color: #fb923c;
+}
+
+.proj-badge.app {
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    color: #38bdf8;
+}
+
+.project-card-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.project-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+}
+
+.proj-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+}
+
+.proj-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+.proj-status.ready { color: #4ade80; }
+.proj-status.ready::before { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+
+.proj-status.in-progress { color: #facc15; }
+.proj-status.in-progress::before { background: #facc15; box-shadow: 0 0 6px #facc15; }
+
+.proj-edited {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.open-proj-btn {
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #f1f1f5;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.open-proj-btn:hover {
+    background: #744dff;
+    border-color: #744dff;
+    color: #ffffff;
+}
+
+/* ==========================================
+   2. SEKCJA WORKFLOW (HOW AI HELPER WORKS)
+   ========================================== */
+
+.workflow-section,
+.pricing-section {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.section-pill {
+    padding: 4px 14px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #c4b5fd;
+    background: rgba(116, 77, 255, 0.16);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    border-radius: 999px;
+}
+
+.section-heading {
+    font-size: clamp(22px, 2.4vw, 28px);
+    font-weight: 700;
+    color: #ffffff;
+    text-align: center;
+    margin: 0 0 8px 0;
+}
+
+.section-subheading {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.55);
+    text-align: center;
+    margin: 0 0 28px 0;
+}
+
+.workflow-card {
+    width: 100%;
+    margin-top: 18px;
+    padding: 28px 32px;
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(116, 77, 255, 0.12), transparent 65%),
+        rgba(20, 20, 30, 0.55);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(139, 92, 246, 0.22);
+    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.38);
+
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+}
+
+.workflow-step h4 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 14px 0 8px 0;
+}
+
+.workflow-step p {
+    font-size: 13px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.58);
+    margin: 0;
+}
+
+.step-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #835eff, #663df5);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 16px rgba(116, 77, 255, 0.45);
+}
+
+/* ==========================================
+   3. SEKCJA SUBSKRYPCJI (PRICING)
+   ========================================== */
+
+.pricing-grid {
+    width: 100%;
+    max-width: 780px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+}
+
+.plan-card {
+    padding: 28px;
+    border-radius: 22px;
+    background: rgba(20, 20, 30, 0.6);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.38);
+
+    display: flex;
+    flex-direction: column;
+}
+
+.plan-card.plan-pro {
+    background:
+        radial-gradient(circle at 80% 15%, rgba(139, 92, 246, 0.2), transparent 60%),
+        rgba(22, 20, 36, 0.72);
+    border: 1.5px solid rgba(139, 92, 246, 0.75);
+    box-shadow:
+        0 0 35px rgba(116, 77, 255, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.plan-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.plan-tier {
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.plan-tier.pro-title {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.recommended-badge {
+    padding: 3px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #835eff, #663df5);
+    border-radius: 999px;
+    box-shadow: 0 0 12px rgba(116, 77, 255, 0.55);
+}
+
+.plan-price {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+
+.price-amount {
+    font-size: 36px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -1px;
+}
+
+.price-period {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.plan-divider {
+    height: 1px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.09);
+    margin: 18px 0;
+}
+
+.plan-features {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 26px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    flex: 1;
+}
+
+.plan-features li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.bullet-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8b5cf6;
+    flex-shrink: 0;
+}
+
+.check-icon {
+    color: #a855f7;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.plan-btn {
+    width: 100%;
+    padding: 11px 18px;
+    border-radius: 11px;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: center;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.plan-btn-free {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f1f1f5;
+}
+
+.plan-btn-free:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.plan-btn-pro {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: linear-gradient(135deg, #835eff, #663df5);
+    color: #ffffff;
+    box-shadow: 0 0 20px rgba(116, 77, 255, 0.5);
+}
+
+.plan-btn-pro:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 28px rgba(116, 77, 255, 0.78);
+}
+
+/* ==========================================
+   MODAL NOWEGO PROJEKTU
+   ========================================== */
+
+.home-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 8, 14, 0.55);
+    backdrop-filter: blur(6px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 800;
+
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.home-modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.home-modal {
+    width: 380px;
+    max-width: 92vw;
+    padding: 24px;
+    border-radius: 18px;
+    background: rgba(22, 22, 34, 0.92);
+    border: 1px solid rgba(139, 92, 246, 0.4);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    font-family: "Segoe UI", system-ui, sans-serif;
+
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.home-modal h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #ffffff;
+}
+
+.home-modal-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+.home-modal-input:focus {
+    border-color: #835eff;
+}
+
+.project-type-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.type-choice {
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.7);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.type-choice.active {
+    background: rgba(116, 77, 255, 0.25);
+    border-color: #835eff;
+    color: #ffffff;
+}
+
+.home-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.modal-cancel-btn {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: transparent;
+    color: rgba(255, 255, 255, 0.7);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+/* ==========================================
+   RESPONSYWNOŚĆ
+   ========================================== */
+
+@media (max-width: 960px) {
+    .launcher-grid,
+    .projects-grid,
+    .workflow-card {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-decor {
+        display: none;
+    }
+}
+
+@media (max-width: 680px) {
+    .pricing-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================
+   LIGHT MODE DLA HOME
+   ========================================== */
+
+body.light-mode main#home-main {
+    color: #1a1a24;
+}
+
+body.light-mode .home-dashboard,
+body.light-mode .workflow-card,
+body.light-mode .plan-card {
+    background: rgba(255, 255, 255, 0.78);
+    border-color: rgba(116, 77, 255, 0.24);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.07);
+}
+
+body.light-mode .home-hero {
+    background:
+        radial-gradient(circle at 82% 50%, rgba(116, 77, 255, 0.14), transparent 55%),
+        rgba(245, 245, 255, 0.9);
+}
+
+body.light-mode .launcher-card,
+body.light-mode .project-card {
+    background: rgba(248, 248, 254, 0.9);
+    border-color: rgba(0, 0, 0, 0.09);
+}
+
+body.light-mode .hero-title,
+body.light-mode .launcher-info h3,
+body.light-mode .projects-header h3,
+body.light-mode .project-card-title,
+body.light-mode .section-heading,
+body.light-mode .workflow-step h4,
+body.light-mode .price-amount,
+body.light-mode .plan-tier.pro-title {
+    color: #1a1a24;
+}
+
+body.light-mode .hero-subtitle,
+body.light-mode .launcher-info p,
+body.light-mode .workflow-step p,
+body.light-mode .section-subheading,
+body.light-mode .plan-tier,
+body.light-mode .price-period,
+body.light-mode .proj-edited {
+    color: rgba(26, 26, 36, 0.62);
+}
+
+body.light-mode .plan-features li {
+    color: #2c2c3a;
+}
+
+body.light-mode .plan-divider {
+    background: rgba(0, 0, 0, 0.09);
+}
+
+body.light-mode .open-proj-btn,
+body.light-mode .plan-btn-free {
+    background: #ececf6;
+    border-color: rgba(0, 0, 0, 0.12);
+    color: #1a1a24;
+}
+
+body.light-mode .new-project-btn {
+    color: #663df5;
+    background: rgba(116, 77, 255, 0.1);
+}

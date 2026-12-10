@@ -7,23 +7,50 @@
     <script src="./script.js" defer></script>
     <link rel="stylesheet" href="style_W.css">
     <link rel="stylesheet" href="style_M.css">
-    <link rel="stylesheet" href="styleWSM.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+    <link rel="stylesheet" href="styleHome.css">
     <title>AI Helper</title>
 </head>
 
 <body>
-    <div id="cursor"></div>
+    <div id="welcome">
+        <div class="welcome-card">
+            <div class="welcome-badge">
+                <span class="wb-spark">✦</span>
+                <span>AI HELPER • v1.2 PRO</span>
+                <span class="wb-online">
+                    <span class="wb-dot"></span>
+                    ONLINE
+                </span>
+            </div>
 
-    <div id="welcome">  
-        <h1>Enter to helper</h1>
-        <button id="enter">Enter</button>
-        <div id="C-cursor">
-            <p id="C-cursor-text">Toggle Cursor</p>
-            <label class="switch">
-                <input type="checkbox" class="toggle-cursor">
-                <span class="slider"></span>
-            </label>
+            <div class="welcome-emblem" aria-hidden="true">
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                    <defs>
+                        <linearGradient id="welcomeSparkGrad" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#38bdf8"/>
+                            <stop offset="55%" stop-color="#a855f7"/>
+                            <stop offset="100%" stop-color="#744dff"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M18 5C18.9 12.2 23.8 17.1 31 18C23.8 18.9 18.9 23.8 18 31C17.1 23.8 12.2 18.9 5 18C12.2 17.1 17.1 12.2 18 5Z" fill="url(#welcomeSparkGrad)"/>
+                    <path d="M27.5 6.5C27.8 8.3 29.2 9.7 31 10C29.2 10.3 27.8 11.7 27.5 13.5C27.2 11.7 25.8 10.3 24 10C25.8 9.7 27.2 8.3 27.5 6.5Z" fill="#c084fc"/>
+                    <path d="M9 23C9.2 24.4 10.3 25.5 11.7 25.7C10.3 25.9 9.2 27 9 28.4C8.8 27 7.7 25.9 6.3 25.7C7.7 25.5 8.8 24.4 9 23Z" fill="#38bdf8"/>
+                </svg>
+            </div>
+
+            <h1>Enter to helper</h1>
+            <p class="welcome-subtitle">Your creative AI workspace to build websites & applications</p>
+
+            <button id="enter">
+                <span>Enter</span>
+                <span class="enter-arrow">→</span>
+            </button>
+
+            <div class="welcome-pills">
+                <span class="welcome-pill"><span>✦</span> Website Maker</span>
+                <span class="welcome-pill"><span>✦</span> App Maker</span>
+                <span class="welcome-pill"><span>✦</span> Live Workspace</span>
+            </div>
         </div>
     </div>
 
@@ -71,15 +98,6 @@
         <div id="settings-overlay">
             <div id="settings-modal">
                 <h2>Settings</h2>
-
-                <div class="setting-row">
-                    <p>Toggle Cursor</p>
-                    <label class="switch">
-                        <input type="checkbox" class="toggle-cursor">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-
                 <button id="Back-Btn">Home</button>
             </div>
         </div>
@@ -112,9 +130,191 @@
             </a>
         </nav>
 
-        <main>
-            work in progress
+        <!-- GŁÓWNA ZAWARTOŚĆ STRONY HOME -->
+        <main id="home-main">
+            <!-- GÓRNY PANEL: HERO + KARTY AKCJI + TWOJE PROJEKTY -->
+            <section class="home-dashboard">
+                <!-- Hero Banner -->
+                <div class="home-hero">
+                    <div class="hero-content">
+                        <h2 class="hero-title">Create Websites & Apps with AI <span class="hero-spark">✦</span></h2>
+                        <p class="hero-subtitle">Your creative AI workspace to design, prototype, and build responsive websites and mobile applications instantly.</p>
+                    </div>
+
+                    <!-- Dekoracyjne szklane karty kodu po prawej -->
+                    <div class="hero-decor" aria-hidden="true">
+                        <div class="floating-card card-top">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <div class="floating-card card-bottom">
+                            <span></span><span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dwie karty przejścia do edytorów -->
+                <div class="launcher-grid">
+                    <!-- Website Maker -->
+                    <div class="launcher-card launcher-web">
+                        <div class="launcher-top">
+                            <div class="launcher-icon icon-purple">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="2" x2="22" y1="12" y2="12"/>
+                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                </svg>
+                            </div>
+                            <div class="launcher-info">
+                                <h3>Website Maker</h3>
+                                <p>Design responsive web pages with live previews, full HTML/CSS/JS code generation, and easy export.</p>
+                                <a href="./WSM.html" class="cta-btn">
+                                    <span>Design a Website</span>
+                                    <span class="btn-arrow">→</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- App Maker -->
+                    <div class="launcher-card launcher-app">
+                        <div class="launcher-top">
+                            <div class="launcher-icon icon-cyan">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/>
+                                    <line x1="12" x2="12.01" y1="18" y2="18"/>
+                                </svg>
+                            </div>
+                            <div class="launcher-info">
+                                <h3>App Maker</h3>
+                                <p>Build interactive mobile and web application prototypes, component workflows, and live testing.</p>
+                                <a href="./AM.html" class="cta-btn">
+                                    <span>Design an App</span>
+                                    <span class="btn-arrow">→</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista projektów (przyszłościowa) -->
+                <div class="projects-section">
+                    <div class="projects-header">
+                        <h3>Your Projects</h3>
+                        <button type="button" id="new-project-btn" class="new-project-btn">
+                            <span>+</span> New Project
+                        </button>
+                    </div>
+
+                    <div class="projects-grid" id="home-projects-grid"></div>
+                </div>
+            </section>
+
+            <!-- SEKCJA INFORMACYJNA: HOW AI HELPER WORKS -->
+            <section class="workflow-section">
+                <span class="section-pill">WORKFLOW</span>
+                <h2 class="section-heading">How AI Helper Works</h2>
+
+                <div class="workflow-card">
+                    <div class="workflow-step">
+                        <div class="step-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                <path d="m15 5 4 4"/>
+                            </svg>
+                        </div>
+                        <h4>1. Prompt or Visual Sketch</h4>
+                        <p>Describe your vision in natural language or draw directly on the canvas.</p>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6"/>
+                                <polyline points="8 6 2 12 8 18"/>
+                            </svg>
+                        </div>
+                        <h4>2. Real-Time Code & Live Preview</h4>
+                        <p>Watch AI generate HTML, CSS, and JS side-by-side with an instant live preview.</p>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <path d="M12 18v-6"/>
+                                <path d="m9 15 3-3 3 3"/>
+                            </svg>
+                        </div>
+                        <h4>3. Upload Files & Real-Time Edit</h4>
+                        <p>Upload code files from your computer and watch AI edit, refactor, and update them on the fly.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEKCJA SUBSKRYPCJI (PRZYSZŁOŚCIOWA) -->
+            <section class="pricing-section" id="subscription">
+                <h2 class="section-heading">Subscription Plans</h2>
+                <p class="section-subheading">Choose the plan that fits your development needs</p>
+
+                <div class="pricing-grid">
+                    <!-- Plan darmowy -->
+                    <div class="plan-card">
+                        <div class="plan-top">
+                            <span class="plan-tier">Starter • Free</span>
+                        </div>
+                        <div class="plan-price">
+                            <span class="price-amount">$0</span>
+                            <span class="price-period">/ mo</span>
+                        </div>
+                        <div class="plan-divider"></div>
+                        <ul class="plan-features">
+                            <li><span class="bullet-dot"></span> 5 AI Generations / day</li>
+                            <li><span class="bullet-dot"></span> Basic Web Templates</li>
+                            <li><span class="bullet-dot"></span> Download Single Files</li>
+                            <li><span class="bullet-dot"></span> Standard AI Models</li>
+                        </ul>
+                        <a href="./WSM.html" class="plan-btn plan-btn-free">Get Started</a>
+                    </div>
+
+                    <!-- Plan PRO -->
+                    <div class="plan-card plan-pro">
+                        <div class="plan-top">
+                            <span class="plan-tier pro-title">AI Helper PRO</span>
+                            <span class="recommended-badge">RECOMMENDED</span>
+                        </div>
+                        <div class="plan-price">
+                            <span class="price-amount">$15</span>
+                            <span class="price-period">/ mo</span>
+                        </div>
+                        <div class="plan-divider"></div>
+                        <ul class="plan-features">
+                            <li><span class="check-icon">✓</span> Unlimited AI Generations</li>
+                            <li><span class="check-icon">✓</span> Visual Sketch-to-Code</li>
+                            <li><span class="check-icon">✓</span> Multi-File Export & GitHub Sync</li>
+                            <li><span class="check-icon">✓</span> Priority AI Models</li>
+                        </ul>
+                        <button type="button" class="plan-btn plan-btn-pro" id="upgrade-pro-btn">Upgrade to PRO</button>
+                    </div>
+                </div>
+            </section>
         </main>
+
+        <!-- MODAL TWORZENIA NOWEGO PROJEKTU -->
+        <div id="new-project-overlay" class="home-modal-overlay">
+            <div class="home-modal">
+                <h3>Create New Project</h3>
+                <input type="text" id="new-project-name" class="home-modal-input" placeholder="e.g. SaaS Landing Page" maxlength="40">
+                <div class="project-type-switch">
+                    <button type="button" class="type-choice active" data-type="HTML">Website (HTML)</button>
+                    <button type="button" class="type-choice" data-type="APP">Application (APP)</button>
+                </div>
+                <div class="home-modal-actions">
+                    <button type="button" id="cancel-project-btn" class="modal-cancel-btn">Cancel</button>
+                    <button type="button" id="confirm-project-btn" class="cta-btn">Create & Open</button>
+                </div>
+            </div>
+        </div>
 
         <!-- FOOTER -->
         <footer class="footer-container">

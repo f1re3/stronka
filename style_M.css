@@ -601,3 +601,240 @@ body.light-mode .slider {
     background-color: #d4d4e0;
     border-color: rgba(0, 0, 0, 0.15);
 }
+
+/* ==========================================
+   USUWANIE PROJEKTÓW (PRZYCISKI + MODAL POTWIERDZENIA)
+   ========================================== */
+
+.project-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.delete-proj-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.5);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+}
+
+.delete-proj-btn svg,
+.topbar-proj-delete svg {
+    pointer-events: none;
+}
+
+.delete-proj-btn:hover {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #f87171;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
+}
+
+.home-projects-empty {
+    grid-column: 1 / -1;
+    padding: 28px 20px;
+    border-radius: 16px;
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.02);
+    text-align: center;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+/* Wiersz projektu z koszem w dropdownie WSM */
+.topbar-project-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.topbar-project-row .topbar-project-item {
+    flex: 1;
+    min-width: 0;
+}
+
+.topbar-project-row .topbar-project-item span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.topbar-proj-delete {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.topbar-project-row:hover .topbar-proj-delete {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.topbar-proj-delete:hover {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #f87171 !important;
+}
+
+/* Modal potwierdzenia usunięcia */
+.delete-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 8, 14, 0.6);
+    backdrop-filter: blur(6px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 950;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.delete-modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.delete-modal {
+    width: 370px;
+    max-width: 92vw;
+    padding: 24px;
+    border-radius: 18px;
+    background: rgba(22, 22, 34, 0.95);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.65),
+        0 0 28px rgba(239, 68, 68, 0.12);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: #f1f1f5;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transform: scale(0.95);
+    transition: transform 0.2s ease;
+}
+
+.delete-modal-overlay.open .delete-modal {
+    transform: scale(1);
+}
+
+.delete-modal h3 {
+    margin: 0;
+    font-size: 17px;
+    color: #ffffff;
+}
+
+.delete-modal p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.delete-modal strong {
+    color: #ffffff;
+}
+
+.delete-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.delete-cancel-btn {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e6e6f0;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.18s ease;
+}
+
+.delete-cancel-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.delete-confirm-btn {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.4);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.delete-confirm-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.65);
+}
+
+/* Light Mode */
+body.light-mode .delete-proj-btn {
+    background: #f0f0f8;
+    border-color: rgba(0, 0, 0, 0.1);
+    color: #646478;
+}
+
+body.light-mode .delete-proj-btn:hover {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #dc2626;
+}
+
+body.light-mode .topbar-proj-delete {
+    color: rgba(26, 26, 36, 0.35);
+}
+
+body.light-mode .topbar-project-row:hover .topbar-proj-delete {
+    color: rgba(26, 26, 36, 0.65);
+}
+
+body.light-mode .home-projects-empty {
+    border-color: rgba(0, 0, 0, 0.15);
+    color: rgba(26, 26, 36, 0.55);
+}
+
+body.light-mode .delete-modal {
+    background: rgba(255, 255, 255, 0.96);
+    color: #1a1a24;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+}
+
+body.light-mode .delete-modal h3,
+body.light-mode .delete-modal strong {
+    color: #1a1a24;
+}
+
+body.light-mode .delete-modal p {
+    color: rgba(26, 26, 36, 0.65);
+}
+
+body.light-mode .delete-cancel-btn {
+    background: #f0f0f8;
+    border-color: rgba(0, 0, 0, 0.12);
+    color: #1a1a24;
+}

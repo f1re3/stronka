@@ -7,14 +7,12 @@
     <script src="./script.js" defer></script>
     <link rel="stylesheet" href="style_W.css">
     <link rel="stylesheet" href="style_M.css">
-    <link rel="stylesheet" href="styleWSM.css">
+    <link rel="stylesheet" href="styleAM.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
     <title>AI Helper</title>
 </head>
 
 <body>
-    <div id="cursor"></div>
-
     <div id="site">
         <!-- HEADER -->
         <header class="header-container">
@@ -59,15 +57,6 @@
         <div id="settings-overlay">
             <div id="settings-modal">
                 <h2>Settings</h2>
-
-                <div class="setting-row">
-                    <p>Toggle Cursor</p>
-                    <label class="switch">
-                        <input type="checkbox" class="toggle-cursor">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-
                 <button id="Back-Btn">Home</button>
             </div>
         </div>
@@ -100,8 +89,52 @@
             </a>
         </nav>
 
-        <main>
-            work in progress
+        <main id="am-wip">
+            <section class="am-wip-card">
+                <div class="am-wip-badge">
+                    <span class="am-badge-dot"></span>
+                    <span>IN DEVELOPMENT • COMING SOON</span>
+                </div>
+
+                <div class="am-wip-icon" aria-hidden="true">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/>
+                        <line x1="12" x2="12.01" y1="18" y2="18"/>
+                    </svg>
+                </div>
+
+                <h2 class="am-wip-title">App Maker</h2>
+                <p class="am-wip-desc">
+                    Interactive mobile & web application workspace is currently under construction.
+                    Soon you'll be able to design screens, build component flows, and test apps live.
+                </p>
+
+                <div class="am-progress-wrap">
+                    <div class="am-progress-meta">
+                        <span>Workspace UI & Engine</span>
+                        <span class="am-progress-pct">In Progress</span>
+                    </div>
+                    <div class="am-progress-track">
+                        <div class="am-progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="am-feature-pills">
+                    <span class="am-pill">✦ Mobile Preview</span>
+                    <span class="am-pill">✦ Component Flows</span>
+                    <span class="am-pill">✦ Live Testing</span>
+                </div>
+
+                <div class="am-wip-actions">
+                    <a href="./WSM.html" class="am-btn-primary">
+                        <span>Open Website Maker</span>
+                        <span>→</span>
+                    </a>
+                    <a href="./index.html" class="am-btn-secondary">
+                        <span>← Back to Home</span>
+                    </a>
+                </div>
+            </section>
         </main>
 
         <!-- FOOTER -->

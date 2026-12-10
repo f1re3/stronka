@@ -5,51 +5,6 @@
     box-sizing: border-box;
 }
 
-body:not(.normal-cursor),
-body:not(.normal-cursor) * {
-    cursor: none !important;
-}
-
-body.normal-cursor #cursor {
-    display: none;
-}
-
-#cursor {
-    position: fixed;
-    width: 10px;
-    height: 10px;
-    border: 1px solid black;
-    border-radius: 50%;
-    pointer-events: none;
-    transform-origin: center;
-    z-index: 9999;
-
-    background: white;
-
-    box-shadow:
-        0 0 30px rgba(0, 0, 0, 0.15),
-        inset 0 0 20px rgba(255, 255, 255, 0.8);
-
-    pointer-events: none;
-    z-index: 9999;
-
-    transform: translate(-50%, -50%);
-
-    transition:
-        width .25s ease,
-        height .25s ease,
-        border-radius .25s ease;
-}
-
-#cursor.hover {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background-color: black;
-    border: white 1px solid;
-    box-shadow: none;
-}
-
 body {
     font-family: Bookman, URW Bookman L, serif;
     overflow: hidden;
@@ -62,93 +17,265 @@ main {
     padding: 50px;
 }
 
+/* ==========================================
+   EKRAN POWITALNY (WELCOME - GLASSMORPHISM)
+   ========================================== */
+
 #welcome {
     position: fixed;
     inset: 0;
     display: flex;
-    flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 25px;
+    padding: 20px;
     z-index: 1000;
+    overflow: hidden;
+    background-color: #0e0e14;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 
     transition:
-        opacity .8s ease,
-        transform .8s ease,
-        backdrop-filter .8s ease;
-    overflow: hidden;
-    background-color: #202020;
+        opacity 0.75s ease,
+        transform 0.75s ease,
+        backdrop-filter 0.75s ease;
 }
 
+/* Twoje rozmyte tło z kodem i podglądem strony */
 #welcome::before {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: -1;
+    z-index: -2;
     background-image: url(./files/stratup_background.jpg);
     background-size: cover;
     background-position: center;
-    filter: blur(8px);
-    transform: scale(1.05);
+    filter: blur(5px) brightness(0.65) saturate(1.08);
+    transform: scale(1.06);
+}
+
+/* Subtelna fioletowo-cyjanowa poświata + winieta nad tłem */
+#welcome::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(circle at 38% 45%, rgba(139, 92, 246, 0.28), transparent 48%),
+        radial-gradient(circle at 65% 55%, rgba(56, 189, 248, 0.16), transparent 46%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        radial-gradient(circle at center, rgba(14, 14, 22, 0.2) 0%, rgba(10, 10, 16, 0.65) 100%);
+    background-size: 100% 100%, 100% 100%, 38px 38px, 38px 38px, 100% 100%;
 }
 
 #welcome.hide {
     opacity: 0;
-    transform: scale(1.08);
-    backdrop-filter: blur(20px);
+    transform: scale(1.06);
+    backdrop-filter: blur(18px);
     pointer-events: none;
 }
 
+.welcome-card {
+    position: relative;
+    width: 470px;
+    max-width: 92vw;
+    padding: 36px 34px 30px;
+    border-radius: 26px;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.22), transparent 58%),
+        radial-gradient(circle at 85% 95%, rgba(56, 189, 248, 0.12), transparent 50%),
+        rgba(18, 18, 28, 0.72);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+    border: 1px solid rgba(168, 85, 247, 0.42);
+    box-shadow:
+        0 28px 75px rgba(0, 0, 0, 0.65),
+        0 0 42px rgba(116, 77, 255, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 18px;
+    transition: transform 0.6s ease;
+}
+
+#welcome.hide .welcome-card {
+    transform: scale(0.95) translateY(-10px);
+}
+
+/* Górna pigułka statusu */
+.welcome-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(168, 85, 247, 0.32);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.wb-spark {
+    color: #a855f7;
+    font-size: 12px;
+}
+
+.wb-online {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #4ade80;
+    padding-left: 4px;
+    border-left: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.wb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+}
+
+/* Świecący emblemat w kółku */
+.welcome-emblem {
+    width: 78px;
+    height: 78px;
+    margin: 6px 0 2px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.25), rgba(116, 77, 255, 0.18) 60%, rgba(18, 18, 30, 0.7) 100%);
+    border: 1px solid rgba(192, 132, 252, 0.55);
+    box-shadow:
+        0 0 32px rgba(139, 92, 246, 0.45),
+        inset 0 1px 10px rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: emblem-float 3.6s ease-in-out infinite;
+}
+
+@keyframes emblem-float {
+    0%, 100% {
+        transform: translateY(0);
+        box-shadow: 0 0 28px rgba(139, 92, 246, 0.42), inset 0 1px 10px rgba(255, 255, 255, 0.2);
+    }
+    50% {
+        transform: translateY(-4px);
+        box-shadow: 0 0 40px rgba(139, 92, 246, 0.65), inset 0 1px 12px rgba(255, 255, 255, 0.28);
+    }
+}
+
 #welcome h1 {
-    font-size: 55px;
-    color: whitesmoke;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: clamp(32px, 4vw, 42px);
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    color: #ffffff;
+    text-shadow: 0 0 24px rgba(139, 92, 246, 0.35);
+    margin: 0;
 }
 
-#welcome button {
-    padding: 15px 35px;
-    font-size: 20px;
-    border: solid whitesmoke 1px;
-    border-radius: 12px;
-    cursor: pointer;
-    background: #744dff;
-    color: whitesmoke;
-    transition: .3s;
+.welcome-subtitle {
+    max-width: 320px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.72);
+    margin-top: -8px;
 }
 
-#welcome button:hover {
-    transform: scale(1.15);
+/* Przycisk Enter */
+#welcome #enter {
+    width: 100%;
+    max-width: 310px;
+    margin-top: 6px;
+    padding: 13px 28px;
+    font-size: 15.5px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #ffffff;
+    background: linear-gradient(135deg, #8b66ff 0%, #663df5 100%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 13px;
+    box-shadow:
+        0 0 24px rgba(116, 77, 255, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+#welcome #enter:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow:
+        0 0 34px rgba(116, 77, 255, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+#welcome #enter .enter-arrow {
+    transition: transform 0.22s ease;
+}
+
+#welcome #enter:hover .enter-arrow {
+    transform: translateX(4px);
+}
+
+/* 3 dolne pigułki funkcji */
+.welcome-pills {
+    width: 100%;
+    margin-top: 8px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.welcome-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.welcome-pill span {
+    color: #a855f7;
+    font-size: 11px;
 }
 
 @keyframes btn-pop {
     0% {
-        transform: scale(1.15);
+        transform: scale(1.03);
     }
 
     50% {
-        transform: scale(1.3);
+        transform: scale(1.09);
     }
 
     100% {
-        transform: scale(1.15);
+        transform: scale(1.03);
     }
 }
 
 #enter.pop,
 #Back-Btn.pop {
-    animation: btn-pop 0.5s ease;
+    animation: btn-pop 0.45s ease;
 }
 
-#C-cursor-text {
-    color: white;
-    font-size: 20px;
-    font-family: Bookman, URW Bookman L, serif;
-}
-
-#C-cursor {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
+/* ==========================================
+   PRZEŁĄCZNIKI (SWITCH) I KURSORY
+   ========================================== */
 
 .switch {
     position: relative;
@@ -211,26 +338,21 @@ main {
     transform: translateX(24px);
 }
 
-body:not(.normal-cursor) ::-webkit-scrollbar,
-body:not(.normal-cursor) ::-webkit-scrollbar-track,
-body:not(.normal-cursor) ::-webkit-scrollbar-thumb {
-    cursor: none !important;
-}
-
-/* Normalny kursor - reakcja na wszystkie elementy interaktywne */
-body.normal-cursor button,
-body.normal-cursor a,
-body.normal-cursor label,
-body.normal-cursor .switch,
-body.normal-cursor .slider,
-body.normal-cursor .color-dot,
-body.normal-cursor input[type="checkbox"],
-body.normal-cursor input[type="color"],
-body.normal-cursor select {
+/* Reakcja kursora na wszystkie elementy interaktywne */
+button,
+a,
+label,
+.switch,
+.slider,
+.color-dot,
+input[type="checkbox"],
+input[type="color"],
+select {
     cursor: pointer;
 }
 
-body.normal-cursor textarea,
-body.normal-cursor input[type="text"] {
+textarea,
+input[type="text"],
+input[type="password"] {
     cursor: text;
 }
