@@ -1,12 +1,7 @@
 /* Copyright (c) 2026 [Daniel Sobiech]. All rights reserved. */
-const welcome = document.getElementById("welcome");
-const enterBtn = document.getElementById("enter");
-const backBtn = document.getElementById("Back-Btn");
 const settingsBtn = document.getElementById("settings-btn");
 const settingsOverlay = document.getElementById("settings-overlay");
 const toggleTheme = document.getElementById("toggle-theme");
-
-let hideTimeout;
 
 function triggerPop(element) {
     if (!element) return;
@@ -19,61 +14,9 @@ function triggerPop(element) {
 // 1. WCZYTYWANIE ZAPISANYCH USTAWIEŃ NA STARCIE
 // ==========================================
 
-// Wczytaj tryb jasny/ciemny
 const savedTheme = localStorage.getItem("lightMode") === "true";
 document.body.classList.toggle("light-mode", savedTheme);
 if (toggleTheme) toggleTheme.checked = savedTheme;
-
-// Sprawdź, czy użytkownik już przeszedł przez #welcome w tej sesji
-if (welcome) {
-    if (sessionStorage.getItem("enteredSite") === "true") {
-        welcome.style.transition = "none";
-        welcome.classList.add("hide");
-        document.body.style.overflow = "auto";
-
-        setTimeout(() => {
-            welcome.style.transition = "";
-        }, 50);
-    }
-} else {
-    document.body.style.overflow = "auto";
-}
-
-// ==========================================
-// 2. OBSŁUGA WELCOME / ENTER / GO BACK
-// ==========================================
-
-if (enterBtn && welcome) {
-    enterBtn.onclick = () => {
-        triggerPop(enterBtn);
-        welcome.classList.add("hide");
-        sessionStorage.setItem("enteredSite", "true");
-
-        hideTimeout = setTimeout(() => {
-            document.body.style.overflow = "auto";
-        }, 800);
-    };
-}
-
-if (backBtn) {
-    backBtn.onclick = () => {
-        triggerPop(backBtn);
-        clearTimeout(hideTimeout);
-        sessionStorage.removeItem("enteredSite");
-
-        if (settingsBtn && settingsOverlay) {
-            settingsBtn.classList.remove("open");
-            settingsOverlay.classList.remove("open");
-        }
-
-        if (welcome) {
-            document.body.style.overflow = "hidden";
-            welcome.classList.remove("hide");
-        } else {
-            window.location.href = "index.html";
-        }
-    };
-}
 
 // ==========================================
 // 3. USTAWIENIA
@@ -517,7 +460,8 @@ function updateFilterUI(visibleCount) {
 
     if (filesFilterSummary && filterSummaryText) {
         const hasAny = activeFilterCount > 0 || Boolean(fileSearchQuery.trim());
-        filesFilterSummary.hidden = !hasAny;
+        filesFilterSummary.hidden = false;
+        if (summaryResetBtn) summaryResetBtn.hidden = !hasAny;
 
         if (hasAny) {
             const tags = [
@@ -526,6 +470,8 @@ function updateFilterUI(visibleCount) {
             ];
             if (fileSearchQuery.trim()) tags.push(`"${fileSearchQuery.trim()}"`);
             filterSummaryText.textContent = `Showing ${visibleCount} of ${projectFiles.length} files • Filter active (${tags.join(", ")})`;
+        } else {
+            filterSummaryText.textContent = `Showing ${visibleCount} of ${projectFiles.length} files`;
         }
     }
 }
@@ -574,7 +520,11 @@ function openCodeFile(fileName) {
     const file = projectFiles.find((f) => f.name === fileName);
     if (!file || !aiCodeText) return;
 
-    aiCodeText.innerHTML = highlightCode(file.content, file.lang);
+    const highlighted = highlightCode(file.content, file.lang);
+    aiCodeText.innerHTML = highlighted
+        .split("\n")
+        .map((line) => `<span class="code-line">${line || " "}</span>`)
+        .join("\n");
 
     document.querySelectorAll(".code-tab").forEach((tab) => {
         tab.classList.toggle("active", tab.dataset.file === fileName);
@@ -667,8 +617,8 @@ function renderWorkspaceFiles() {
     if (filesCountEl) {
         const isFiltered = selectedTypes.size > 0 || selectedStatuses.size > 0 || Boolean(fileSearchQuery.trim());
         filesCountEl.textContent = isFiltered
-            ? `${visibleFiles.length} / ${projectFiles.length} plików`
-            : `${projectFiles.length} plików`;
+            ? `${visibleFiles.length} / ${projectFiles.length} files`
+            : `${projectFiles.length} ${projectFiles.length === 1 ? "file" : "files"}`;
     }
 
     if (projectFiles.length > 0 && !aiCodeText?.innerHTML.trim()) {
@@ -1322,16 +1272,33 @@ function confirmDeleteProject(projName, onConfirm) {
     };
 }
 
+function isUserSignedIn() {
+    if (typeof window.__AI_HELPER_USER__ !== "undefined") {
+        return Boolean(window.__AI_HELPER_USER__);
+    }
+    return Boolean(sessionStorage.getItem("ai_helper_session_user"));
+}
+
+function persistHomeProjects() {
+    localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
+    return window.AIHelperCloud?.save({
+        homeProjects,
+        activeProjectName: localStorage.getItem("projectName") || homeProjects[0]?.name || ""
+    });
+}
+
 function removeProjectFromStorage(name) {
     homeProjects = homeProjects.filter((p) => p.name !== name);
     localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
 
+    let updatedStore = null;
     try {
         const store = JSON.parse(localStorage.getItem("aiHelperProjectsStore") || "{}");
         if (store[name]) {
             delete store[name];
             localStorage.setItem("aiHelperProjectsStore", JSON.stringify(store));
         }
+        updatedStore = store;
     } catch {}
 
     if (localStorage.getItem("projectName") === name) {
@@ -1341,11 +1308,38 @@ function removeProjectFromStorage(name) {
             localStorage.removeItem("projectName");
         }
     }
+
+    window.AIHelperCloud?.save({
+        homeProjects,
+        ...(updatedStore ? { projectsStore: updatedStore } : {}),
+        activeProjectName: localStorage.getItem("projectName") || ""
+    });
 }
 
 function renderHomeProjects() {
     if (!homeProjectsGrid) return;
+
+    const countEl = document.getElementById("home-projects-count");
     homeProjectsGrid.innerHTML = "";
+
+    // Widok dla gościa na publicznym Home
+    if (!isUserSignedIn()) {
+        if (countEl) countEl.textContent = "Sign in to access";
+        homeProjectsGrid.innerHTML = `
+            <div class="guest-projects-card">
+                <div class="guest-projects-text">
+                    <h4>Sign in to view your workspace projects</h4>
+                    <p>Create, edit, and sync your Website Maker and App Maker projects across devices.</p>
+                </div>
+                <a href="./login.html" class="btn-primary-solid">Sign In →</a>
+            </div>
+        `;
+        return;
+    }
+
+    if (countEl) {
+        countEl.textContent = `${homeProjects.length} ${homeProjects.length === 1 ? "project" : "projects"}`;
+    }
 
     if (homeProjects.length === 0) {
         homeProjectsGrid.innerHTML = `
@@ -1371,7 +1365,7 @@ function renderHomeProjects() {
                     <span class="proj-edited">${proj.edited}</span>
                 </div>
                 <div class="project-card-actions">
-                    <button type="button" class="delete-proj-btn" title="Usuń projekt" aria-label="Delete project">${trashIconSvg}</button>
+                    <button type="button" class="delete-proj-btn" title="Delete project" aria-label="Delete project">${trashIconSvg}</button>
                     <a href="${targetUrl}" class="open-proj-btn">Open</a>
                 </div>
             </div>
@@ -1394,8 +1388,31 @@ function renderHomeProjects() {
 
 renderHomeProjects();
 
+window.addEventListener("aihelper:auth", () => {
+    renderHomeProjects();
+});
+
+window.addEventListener("aihelper:cloud-sync", (e) => {
+    const cloud = e.detail || {};
+    if (Array.isArray(cloud.homeProjects)) {
+        homeProjects = cloud.homeProjects;
+        localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
+    } else if (cloud.isFresh) {
+        homeProjects = JSON.parse(JSON.stringify(defaultHomeProjects));
+        persistHomeProjects();
+    }
+    if (cloud.activeProjectName) {
+        localStorage.setItem("projectName", cloud.activeProjectName);
+    }
+    renderHomeProjects();
+});
+
 if (newProjectBtn && newProjectOverlay) {
     newProjectBtn.addEventListener("click", () => {
+        if (!isUserSignedIn()) {
+            window.location.href = "./login.html";
+            return;
+        }
         newProjectOverlay.classList.add("open");
         if (newProjectInput) {
             newProjectInput.value = "";
@@ -1423,7 +1440,7 @@ typeChoices.forEach((btn) => {
 });
 
 if (confirmProjectBtn) {
-    confirmProjectBtn.addEventListener("click", () => {
+    confirmProjectBtn.addEventListener("click", async () => {
         const name = newProjectInput?.value.trim() || "Untitled Project";
         homeProjects.unshift({
             name,
@@ -1432,17 +1449,21 @@ if (confirmProjectBtn) {
             statusLabel: "In Progress",
             edited: "Just now"
         });
-        localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
         localStorage.setItem("projectName", name);
+        await persistHomeProjects();
         window.location.href = selectedNewType === "APP" ? "./AM.html" : "./WSM.html";
     });
 }
 
 if (upgradeProBtn) {
     upgradeProBtn.addEventListener("click", () => {
+        if (!isUserSignedIn()) {
+            window.location.href = "./login.html";
+            return;
+        }
         upgradeProBtn.textContent = "PRO Preview Unlocked ✦";
         setTimeout(() => {
-            upgradeProBtn.textContent = "Upgrade to PRO";
+            upgradeProBtn.textContent = "Go Pro";
         }, 2000);
     });
 }
@@ -1514,6 +1535,11 @@ if (workspaceTopbar) {
 
     function saveProjectsStore() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(projectsStore));
+        window.AIHelperCloud?.save({
+            projectsStore,
+            homeProjects,
+            activeProjectName: getActiveProjectName()
+        });
     }
 
     function getActiveProjectName() {
@@ -2094,4 +2120,23 @@ if (workspaceTopbar) {
     // Startowa synchronizacja projektu po wejściu do WSM.html
     applyProjectToWorkspace(getActiveProjectName());
     updateLocalhostUI();
+
+    window.addEventListener("aihelper:cloud-sync", (e) => {
+        const cloud = e.detail || {};
+        if (Array.isArray(cloud.homeProjects)) {
+            homeProjects = cloud.homeProjects;
+            localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
+        }
+        if (cloud.projectsStore && typeof cloud.projectsStore === "object") {
+            projectsStore = cloud.projectsStore;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(projectsStore));
+        } else if (cloud.isFresh) {
+            projectsStore = {};
+            localStorage.removeItem(STORAGE_KEY);
+        }
+        if (cloud.activeProjectName) {
+            localStorage.setItem("projectName", cloud.activeProjectName);
+        }
+        applyProjectToWorkspace(getActiveProjectName());
+    });
 }

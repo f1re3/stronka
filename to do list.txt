@@ -1,5 +1,3 @@
-filtrowanie w plikach
-
-dodac logowanie, zmiana tego kolka ustawien na kolko o profilu ewentualnie dodac to kolko
-
 zrobic app maker
+
+ogarnac rozne jezyki zeby byl narazie tylko angielski

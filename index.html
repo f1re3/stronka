@@ -4,303 +4,347 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="./script.js" defer></script>
-    <link rel="stylesheet" href="style_W.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="tokens.css">
     <link rel="stylesheet" href="style_M.css">
     <link rel="stylesheet" href="styleHome.css">
+    <script src="./script.js" defer></script>
+    <script src="./ui.js" defer></script>
+    <script src="./home.js" defer></script>
+    <script type="module" src="./auth.js"></script>
+    <script type="module" src="./cloud-store.js"></script>
     <title>AI Helper</title>
 </head>
 
 <body>
-    <div id="welcome">
-        <div class="welcome-card">
-            <div class="welcome-badge">
-                <span class="wb-spark">✦</span>
-                <span>AI HELPER • v1.2 PRO</span>
-                <span class="wb-online">
-                    <span class="wb-dot"></span>
-                    ONLINE
-                </span>
-            </div>
-
-            <div class="welcome-emblem" aria-hidden="true">
-                <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-                    <defs>
-                        <linearGradient id="welcomeSparkGrad" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#38bdf8"/>
-                            <stop offset="55%" stop-color="#a855f7"/>
-                            <stop offset="100%" stop-color="#744dff"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M18 5C18.9 12.2 23.8 17.1 31 18C23.8 18.9 18.9 23.8 18 31C17.1 23.8 12.2 18.9 5 18C12.2 17.1 17.1 12.2 18 5Z" fill="url(#welcomeSparkGrad)"/>
-                    <path d="M27.5 6.5C27.8 8.3 29.2 9.7 31 10C29.2 10.3 27.8 11.7 27.5 13.5C27.2 11.7 25.8 10.3 24 10C25.8 9.7 27.2 8.3 27.5 6.5Z" fill="#c084fc"/>
-                    <path d="M9 23C9.2 24.4 10.3 25.5 11.7 25.7C10.3 25.9 9.2 27 9 28.4C8.8 27 7.7 25.9 6.3 25.7C7.7 25.5 8.8 24.4 9 23Z" fill="#38bdf8"/>
-                </svg>
-            </div>
-
-            <h1>Enter to helper</h1>
-            <p class="welcome-subtitle">Your creative AI workspace to build websites & applications</p>
-
-            <button id="enter">
-                <span>Enter</span>
-                <span class="enter-arrow">→</span>
-            </button>
-
-            <div class="welcome-pills">
-                <span class="welcome-pill"><span>✦</span> Website Maker</span>
-                <span class="welcome-pill"><span>✦</span> App Maker</span>
-                <span class="welcome-pill"><span>✦</span> Live Workspace</span>
-            </div>
-        </div>
-    </div>
-
     <div id="site">
-        <!-- HEADER -->
-        <header class="header-container">
-            <div class="header-left">
-                <div class="logo-wrap">
-                    <span class="logo-spark">✦</span>
-                    <span class="brand-name">AI Helper</span>
+        <!-- UNIFIED TOPBAR (56px) -->
+        <header class="app-topbar">
+            <div class="topbar-inner">
+                <div class="topbar-left">
+                    <a href="./index.html" class="brand-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+                            <path d="M8 5H4v14h4M16 5h4v14h-4"/>
+                            <rect x="10" y="10" width="4" height="4" fill="currentColor" stroke="none"/>
+                        </svg>
+                        <span>AI Helper</span>
+                    </a>
+                    <span class="version-pill">v1.2</span>
                 </div>
-                <span class="version-badge">
-                    <span class="badge-dot"></span>
-                    v1.2 • PRO
-                </span>
-            </div>
 
-            <div class="header-center">
-                <h1 class="header-title">AI Helper</h1>
-                <div class="header-status">
-                    <span class="status-pulse"></span>
-                    <span>Creative AI Workspace • Online</span>
+                <nav class="topbar-nav" aria-label="Main navigation">
+                    <a href="./index.html" class="topbar-nav-link active">Home</a>
+                    <a href="./WSM.html" class="topbar-nav-link">Website Maker</a>
+                    <a href="./AM.html" class="topbar-nav-link">App Maker</a>
+                </nav>
+
+                <div class="topbar-right">
+                    <button type="button" class="topbar-icon-btn" id="quick-theme-btn" title="Toggle light / dark theme" aria-label="Toggle theme">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                        </svg>
+                    </button>
+
+                    <a href="./login.html" class="topbar-signin-btn" id="topbar-signin-btn">Sign In</a>
+                    <button type="button" class="user-avatar-btn" id="user-avatar-btn" title="Account" aria-label="Account" hidden>DS</button>
                 </div>
-            </div>
-
-            <div class="header-right">
-                <button class="control-icon-btn" id="quick-theme-btn" title="Przełącz tryb jasny/ciemny" aria-label="Toggle theme">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="4"/>
-                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-                    </svg>
-                </button>
-
-                <button id="settings-btn" class="gear-btn" title="Ustawienia" aria-label="Settings">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"/>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                    </svg>
-                    <span class="gear-badge-dot"></span>
-                </button>
             </div>
         </header>
 
-        <!-- OKIENKO USTAWIEŃ -->
+        <!-- SETTINGS POPOVER -->
         <div id="settings-overlay">
             <div id="settings-modal">
-                <h2>Settings</h2>
-                <button id="Back-Btn">Home</button>
+                <h2>Workspace Settings</h2>
+                <div class="settings-user-card">
+                    <div class="settings-user-initials" id="settings-user-initials">DS</div>
+                    <div class="settings-user-meta">
+                        <span class="settings-user-name" id="settings-user-name">Daniel Sobiech</span>
+                        <span class="settings-user-email" id="settings-user-email">workspace@aihelper.dev</span>
+                    </div>
+                </div>
+                <button type="button" id="Back-Btn">Sign Out</button>
             </div>
         </div>
 
-        <!-- NAWIGACJA -->
-        <nav class="nav-container">
-            <a href="./index.html" class="nav-link active">
-                <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                    <polyline points="9 22 9 12 15 12 15 22"/>
-                </svg>
-                <span>Home</span>
-            </a>
-            <div class="nav-divider"></div>
-            <a href="./WSM.html" class="nav-link">
-                <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"/>
-                    <line x1="2" x2="22" y1="12" y2="12"/>
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                </svg>
-                <span>Website Maker</span>
-            </a>
-            <div class="nav-divider"></div>
-            <a href="./AM.html" class="nav-link">
-                <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/>
-                    <line x1="12" x2="12.01" y1="18" y2="18"/>
-                </svg>
-                <span>App Maker</span>
-            </a>
-        </nav>
-
-        <!-- GŁÓWNA ZAWARTOŚĆ STRONY HOME -->
+        <!-- MAIN HOME CONTENT -->
         <main id="home-main">
-            <!-- GÓRNY PANEL: HERO + KARTY AKCJI + TWOJE PROJEKTY -->
-            <section class="home-dashboard">
-                <!-- Hero Banner -->
-                <div class="home-hero">
-                    <div class="hero-content">
-                        <h2 class="hero-title">Create Websites & Apps with AI <span class="hero-spark">✦</span></h2>
-                        <p class="hero-subtitle">Your creative AI workspace to design, prototype, and build responsive websites and mobile applications instantly.</p>
-                    </div>
-
-                    <!-- Dekoracyjne szklane karty kodu po prawej -->
-                    <div class="hero-decor" aria-hidden="true">
-                        <div class="floating-card card-top">
-                            <span></span><span></span><span></span>
-                        </div>
-                        <div class="floating-card card-bottom">
-                            <span></span><span></span>
-                        </div>
+            <!-- 1. HERO -->
+            <section class="home-hero">
+                <div class="hero-left">
+                    <span class="hero-eyebrow">
+                        <span class="hero-eyebrow-icon" aria-hidden="true">✦</span>
+                        <span>PLATFORM PREVIEW</span>
+                    </span>
+                    <h1 class="hero-title">Build interfaces without the boilerplate.</h1>
+                    <p class="hero-subtitle">
+                        An intuitive code and visual workspace designed for developers. Create, test, and ship responsive web, desktop, and mobile apps with instant live previews and zero boilerplate.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="./WSM.html" class="btn-primary-solid">
+                            <span>Open Website Maker</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                        <a href="./AM.html" class="btn-secondary-outline">App Maker</a>
                     </div>
                 </div>
 
-                <!-- Dwie karty przejścia do edytorów -->
-                <div class="launcher-grid">
-                    <!-- Website Maker -->
-                    <div class="launcher-card launcher-web">
-                        <div class="launcher-top">
-                            <div class="launcher-icon icon-purple">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="10"/>
-                                    <line x1="2" x2="22" y1="12" y2="12"/>
-                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                                </svg>
-                            </div>
-                            <div class="launcher-info">
-                                <h3>Website Maker</h3>
-                                <p>Design responsive web pages with live previews, full HTML/CSS/JS code generation, and easy export.</p>
-                                <a href="./WSM.html" class="cta-btn">
-                                    <span>Design a Website</span>
-                                    <span class="btn-arrow">→</span>
-                                </a>
-                            </div>
-                        </div>
+                <!-- Right: Interactive IDE / Preview Window -->
+                <div class="hero-preview-window">
+                    <div class="preview-window-bar">
+                        <button type="button" class="preview-tab active" data-snippet="html">index.html</button>
+                        <button type="button" class="preview-tab" data-snippet="css">style.css</button>
+                        <span class="preview-tab" style="cursor:default; margin-left:auto;">
+                            <span>Preview</span>
+                            <span class="preview-tab-dot"></span>
+                        </span>
                     </div>
-
-                    <!-- App Maker -->
-                    <div class="launcher-card launcher-app">
-                        <div class="launcher-top">
-                            <div class="launcher-icon icon-cyan">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/>
-                                    <line x1="12" x2="12.01" y1="18" y2="18"/>
-                                </svg>
-                            </div>
-                            <div class="launcher-info">
-                                <h3>App Maker</h3>
-                                <p>Build interactive mobile and web application prototypes, component workflows, and live testing.</p>
-                                <a href="./AM.html" class="cta-btn">
-                                    <span>Design an App</span>
-                                    <span class="btn-arrow">→</span>
-                                </a>
+                    <div class="preview-window-body">
+                        <div class="preview-code-pane" id="hero-code-pane"></div>
+                        <div class="preview-render-pane" aria-hidden="true">
+                            <div class="mini-browser">
+                                <div class="mini-browser-top">
+                                    <div class="mini-bar-pill"></div>
+                                    <span class="mini-live-badge">Live</span>
+                                </div>
+                                <div class="mini-hero-block"></div>
+                                <div class="mini-cards-row">
+                                    <div></div>
+                                    <div></div>
+                                    <div></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- Lista projektów (przyszłościowa) -->
-                <div class="projects-section">
-                    <div class="projects-header">
+            <!-- 2. LAUNCHER CARDS -->
+            <section class="launcher-grid" id="features">
+                <div class="launcher-card">
+                    <div class="launcher-head">
+                        <div class="launcher-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="18" height="18" x="3" y="3" rx="2"/>
+                                <path d="M3 9h18"/>
+                                <path d="M9 21V9"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3>Website Maker</h3>
+                            <p>Develop and preview responsive web projects with instant file syncing.</p>
+                        </div>
+                    </div>
+                    <div class="launcher-foot">
+                        <span class="launcher-meta-pill">HTML · CSS · JS</span>
+                        <a href="./WSM.html" class="launcher-action-btn">
+                            <span>Launch</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="launcher-card">
+                    <div class="launcher-head">
+                        <div class="launcher-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="4" width="14" height="11" rx="2"/>
+                                <path d="M6 19h6"/>
+                                <path d="M9 15v4"/>
+                                <rect x="16" y="8" width="6" height="12" rx="1.5"/>
+                                <path d="M19 17.5h.01"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3>App Maker</h3>
+                            <p>Build desktop and mobile apps with cross-platform screens, component flows, and live interactions.</p>
+                        </div>
+                    </div>
+                    <div class="launcher-foot">
+                        <span class="launcher-meta-pill">Desktop · Mobile · In Dev</span>
+                        <a href="./AM.html" class="launcher-action-btn">
+                            <span>Explore</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. YOUR PROJECTS -->
+            <section class="projects-section">
+                <div class="projects-header">
+                    <div class="projects-title-group">
                         <h3>Your Projects</h3>
-                        <button type="button" id="new-project-btn" class="new-project-btn">
-                            <span>+</span> New Project
-                        </button>
+                        <span class="projects-count-label" id="home-projects-count">3 projects</span>
                     </div>
-
-                    <div class="projects-grid" id="home-projects-grid"></div>
+                    <button type="button" id="new-project-btn" class="new-project-btn">
+                        <span>+</span>
+                        <span>New Project</span>
+                    </button>
                 </div>
+
+                <div class="projects-grid" id="home-projects-grid"></div>
             </section>
 
-            <!-- SEKCJA INFORMACYJNA: HOW AI HELPER WORKS -->
-            <section class="workflow-section">
-                <span class="section-pill">WORKFLOW</span>
-                <h2 class="section-heading">How AI Helper Works</h2>
-
-                <div class="workflow-card">
-                    <div class="workflow-step">
-                        <div class="step-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-                                <path d="m15 5 4 4"/>
-                            </svg>
-                        </div>
-                        <h4>1. Prompt or Visual Sketch</h4>
-                        <p>Describe your vision in natural language or draw directly on the canvas.</p>
-                    </div>
-
-                    <div class="workflow-step">
-                        <div class="step-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="16 18 22 12 16 6"/>
-                                <polyline points="8 6 2 12 8 18"/>
-                            </svg>
-                        </div>
-                        <h4>2. Real-Time Code & Live Preview</h4>
-                        <p>Watch AI generate HTML, CSS, and JS side-by-side with an instant live preview.</p>
-                    </div>
-
-                    <div class="workflow-step">
-                        <div class="step-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                <polyline points="14 2 14 8 20 8"/>
-                                <path d="M12 18v-6"/>
-                                <path d="m9 15 3-3 3 3"/>
-                            </svg>
-                        </div>
-                        <h4>3. Upload Files & Real-Time Edit</h4>
-                        <p>Upload code files from your computer and watch AI edit, refactor, and update them on the fly.</p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- SEKCJA SUBSKRYPCJI (PRZYSZŁOŚCIOWA) -->
+            <!-- 4. SUBSCRIPTION PLANS -->
             <section class="pricing-section" id="subscription">
-                <h2 class="section-heading">Subscription Plans</h2>
-                <p class="section-subheading">Choose the plan that fits your development needs</p>
+                <h2 class="pricing-heading">Choose Your Subscription Plan</h2>
+                <p class="pricing-subheading">Pick a plan that scales with your workflow · Transparent pricing with zero hidden fees</p>
+
+                <div class="billing-toggle" role="tablist" aria-label="Billing cycle">
+                    <button type="button" class="billing-opt active" data-cycle="monthly">Monthly</button>
+                    <button type="button" class="billing-opt" data-cycle="yearly">
+                        <span>Yearly</span>
+                        <span class="save-badge">Save 20%!</span>
+                    </button>
+                </div>
 
                 <div class="pricing-grid">
-                    <!-- Plan darmowy -->
+                    <!-- Starter -->
                     <div class="plan-card">
                         <div class="plan-top">
-                            <span class="plan-tier">Starter • Free</span>
+                            <span class="plan-tier">Starter / Hobby</span>
                         </div>
-                        <div class="plan-price">
+                        <div class="plan-price-row">
                             <span class="price-amount">$0</span>
-                            <span class="price-period">/ mo</span>
+                            <span class="price-period">/ free forever</span>
                         </div>
-                        <div class="plan-divider"></div>
+                        <p class="plan-annual-note">No credit card required</p>
+                        <p class="plan-desc">For beginners and small personal projects</p>
+                        <a href="./WSM.html" class="plan-cta plan-cta-outline">Get Started</a>
                         <ul class="plan-features">
-                            <li><span class="bullet-dot"></span> 5 AI Generations / day</li>
-                            <li><span class="bullet-dot"></span> Basic Web Templates</li>
-                            <li><span class="bullet-dot"></span> Download Single Files</li>
-                            <li><span class="bullet-dot"></span> Standard AI Models</li>
+                            <li><span class="plan-check">✓</span><span>1 Active Project</span></li>
+                            <li><span class="plan-check">✓</span><span>Basic Website Maker access</span></li>
+                            <li><span class="plan-check">✓</span><span>Standard AI code assistance</span></li>
+                            <li><span class="plan-check">✓</span><span>Live preview in browser</span></li>
+                            <li><span class="plan-check">✓</span><span>Community support</span></li>
                         </ul>
-                        <a href="./WSM.html" class="plan-btn plan-btn-free">Get Started</a>
                     </div>
 
-                    <!-- Plan PRO -->
+                    <!-- Pro -->
                     <div class="plan-card plan-pro">
                         <div class="plan-top">
-                            <span class="plan-tier pro-title">AI Helper PRO</span>
-                            <span class="recommended-badge">RECOMMENDED</span>
+                            <span class="plan-tier">Pro</span>
+                            <span class="popular-badge">POPULAR</span>
                         </div>
-                        <div class="plan-price">
-                            <span class="price-amount">$15</span>
-                            <span class="price-period">/ mo</span>
+                        <div class="plan-price-row">
+                            <span class="price-amount" id="price-pro">$19</span>
+                            <span class="price-period" id="period-pro">/ mo</span>
                         </div>
-                        <div class="plan-divider"></div>
+                        <p class="plan-annual-note" id="note-pro">or $180 / yr ($15 / mo)</p>
+                        <p class="plan-desc">Full capabilities for creators & freelancers</p>
+                        <button type="button" class="plan-cta plan-cta-primary" id="upgrade-pro-btn">Go Pro</button>
                         <ul class="plan-features">
-                            <li><span class="check-icon">✓</span> Unlimited AI Generations</li>
-                            <li><span class="check-icon">✓</span> Visual Sketch-to-Code</li>
-                            <li><span class="check-icon">✓</span> Multi-File Export & GitHub Sync</li>
-                            <li><span class="check-icon">✓</span> Priority AI Models</li>
+                            <li><span class="plan-check">✓</span><span>Unlimited Projects</span></li>
+                            <li><span class="plan-check">✓</span><span>Full Website & App Maker access</span></li>
+                            <li><span class="plan-check">✓</span><span>Advanced AI code generation & instant refactoring</span></li>
+                            <li><span class="plan-check">✓</span><span>Custom domain publishing</span></li>
+                            <li><span class="plan-check">✓</span><span>High-speed live previews & exports</span></li>
+                            <li><span class="plan-check">✓</span><span>Priority email support</span></li>
+                            <li><span class="plan-check">✓</span><span>Team sharing (up to 3 collaborators)</span></li>
                         </ul>
-                        <button type="button" class="plan-btn plan-btn-pro" id="upgrade-pro-btn">Upgrade to PRO</button>
                     </div>
+
+                    <!-- Enterprise -->
+                    <div class="plan-card">
+                        <div class="plan-top">
+                            <span class="plan-tier">Enterprise / Team</span>
+                        </div>
+                        <div class="plan-price-row">
+                            <span class="price-amount" id="price-team">$49</span>
+                            <span class="price-period" id="period-team">/ mo</span>
+                        </div>
+                        <p class="plan-annual-note" id="note-team">or $468 / yr ($39 / mo)</p>
+                        <p class="plan-desc" >For teams and production applications</p>
+                        <button type="button" class="plan-cta plan-cta-outline" id="upgrade-team-btn">Upgrade to Team</button>
+                        <ul class="plan-features">
+                            <li><span class="plan-check">✓</span><span>Everything in Pro</span></li>
+                            <li><span class="plan-check">✓</span><span>Unlimited Team Members & Workspace</span></li>
+                            <li><span class="plan-check">✓</span><span>Dedicated AI capacity & custom training</span></li>
+                            <li><span class="plan-check">✓</span><span>White-label hosting & export</span></li>
+                            <li><span class="plan-check">✓</span><span>Advanced security & SSO</span></li>
+                            <li><span class="plan-check">✓</span><span>Dedicated 24/7 account manager</span></li>
+                            <li><span class="plan-check">✓</span><span>SLA & API access</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. FEATURE COMPARISON TABLE -->
+            <section class="comparison-section">
+                <h3 class="comparison-heading">Feature Comparison</h3>
+                <div class="comparison-table-wrap">
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>
+                                    <span class="th-tier">
+                                        <span class="tier-dot"></span>
+                                        <span>Starter / Hobby</span>
+                                    </span>
+                                </th>
+                                <th class="col-pro">
+                                    <span class="th-tier">
+                                        <span class="tier-dot amber"></span>
+                                        <span>Pro</span>
+                                        <span class="th-pop-tag">Popular</span>
+                                    </span>
+                                </th>
+                                <th>
+                                    <span class="th-tier">
+                                        <span class="tier-dot"></span>
+                                        <span>Enterprise / Team</span>
+                                    </span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Projects</td>
+                                <td><span class="cmp-pill">1</span></td>
+                                <td class="col-pro"><span class="cmp-pill amber">Unlimited</span></td>
+                                <td><span class="cmp-pill amber">Unlimited</span></td>
+                            </tr>
+                            <tr>
+                                <td>Website Maker</td>
+                                <td><span class="cmp-pill">Basic</span></td>
+                                <td class="col-pro"><span class="cmp-pill amber">Full</span></td>
+                                <td><span class="cmp-pill amber">Full</span></td>
+                            </tr>
+                            <tr>
+                                <td>App Maker</td>
+                                <td><span class="cmp-pill dim">× No</span></td>
+                                <td class="col-pro">Full</td>
+                                <td>Full</td>
+                            </tr>
+                            <tr>
+                                <td>AI Code Speed</td>
+                                <td>Standard</td>
+                                <td class="col-pro">Fast</td>
+                                <td><span class="cmp-pill amber">Priority</span></td>
+                            </tr>
+                            <tr>
+                                <td>Export Code</td>
+                                <td>HTML only</td>
+                                <td class="col-pro">All</td>
+                                <td><span class="cmp-pill amber">All + API</span></td>
+                            </tr>
+                            <tr>
+                                <td>Support</td>
+                                <td>Community</td>
+                                <td class="col-pro">Priority</td>
+                                <td>Dedicated</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </section>
         </main>
 
-        <!-- MODAL TWORZENIA NOWEGO PROJEKTU -->
+        <!-- NEW PROJECT MODAL -->
         <div id="new-project-overlay" class="home-modal-overlay">
             <div class="home-modal">
                 <h3>Create New Project</h3>
@@ -311,51 +355,103 @@
                 </div>
                 <div class="home-modal-actions">
                     <button type="button" id="cancel-project-btn" class="modal-cancel-btn">Cancel</button>
-                    <button type="button" id="confirm-project-btn" class="cta-btn">Create & Open</button>
+                    <button type="button" id="confirm-project-btn" class="btn-primary-solid">Create & Open</button>
                 </div>
             </div>
         </div>
 
-        <!-- FOOTER -->
-        <footer class="footer-container">
-            <div class="footer-left">
-                <div class="logo-wrap">
-                    <span class="logo-spark">✦</span>
-                    <div>
-                        <div class="brand-name">AI Helper</div>
-                        <div class="footer-sub">Creative AI Workspace for modern builders</div>
+        <!-- FULL-WIDTH FLAT FOOTER -->
+        <footer class="site-footer">
+            <div class="footer-inner">
+                <div class="footer-grid">
+                    <div class="footer-brand-col">
+                        <a href="./index.html" class="brand-link">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+                                <path d="M8 5H4v14h4M16 5h4v14h-4"/>
+                                <rect x="10" y="10" width="4" height="4" fill="currentColor" stroke="none"/>
+                            </svg>
+                            <span>AI Helper</span>
+                        </a>
+                        <p class="footer-tagline">Build interfaces without the boilerplate.</p>
+                        <div class="footer-socials">
+                            <a href="#" class="footer-social-link" aria-label="GitHub" title="GitHub">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+                                </svg>
+                            </a>
+                            <a href="#" class="footer-social-link" aria-label="X" title="X">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                </svg>
+                            </a>
+                            <a href="#" class="footer-social-link" aria-label="Discord" title="Discord">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.26a18.27 18.27 0 0 0-5.48 0 12.6 12.6 0 0 0-.62-1.26.08.08 0 0 0-.08-.04A19.74 19.74 0 0 0 3.68 4.37a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13c.13-.09.25-.19.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01c.12.1.24.2.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .08.03 19.83 19.83 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"/>
+                                </svg>
+                            </a>
+                            <a href="#" class="footer-social-link" aria-label="LinkedIn" title="LinkedIn">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M4.98 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM3 9h4v12H3zm7 0h3.8v1.7h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.5c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9V21h-4z"/>
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Product</h4>
+                        <ul>
+                            <li><a href="./WSM.html">Website Maker</a></li>
+                            <li><a href="./AM.html">App Maker</a></li>
+                            <li><a href="#subscription">Pricing</a></li>
+                            <li><a href="#features">Features</a></li>
+                            <li><a href="#">Changelog</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Resources</h4>
+                        <ul>
+                            <li><a href="#">Documentation</a></li>
+                            <li><a href="#">Guides</a></li>
+                            <li><a href="#">API Reference</a></li>
+                            <li><a href="#">Community</a></li>
+                            <li><a href="#">Status</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Company</h4>
+                        <ul>
+                            <li><a href="#">About Us</a></li>
+                            <li><a href="#">Blog</a></li>
+                            <li><a href="#">Careers</a></li>
+                            <li><a href="#">Press</a></li>
+                            <li><a href="#">Contact</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Legal</h4>
+                        <ul>
+                            <li><a href="#">Terms of Service</a></li>
+                            <li><a href="#">Privacy Policy</a></li>
+                            <li><a href="#">Cookie Policy</a></li>
+                            <li><a href="#">Security</a></li>
+                        </ul>
                     </div>
                 </div>
-                <span class="footer-status-pill">
-                    <span class="status-pulse"></span>
-                    All systems operational
-                </span>
-            </div>
 
-            <div class="footer-links">
-                <a href="./index.html">Home</a>
-                <span class="footer-divider"></span>
-                <a href="./WSM.html">Website Maker</a>
-                <span class="footer-divider"></span>
-                <a href="./AM.html">App Maker</a>
-                <span class="footer-divider"></span>
-                <a href="#privacy">Privacy</a>
-            </div>
-
-            <div class="footer-right">
-                <div class="footer-socials">
-                    <a href="#" class="control-icon-btn" title="GitHub" aria-label="GitHub">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
-                        </svg>
-                    </a>
-                    <a href="#" class="control-icon-btn" title="Discord" aria-label="Discord">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.26a18.27 18.27 0 0 0-5.48 0 12.6 12.6 0 0 0-.62-1.26.08.08 0 0 0-.08-.04A19.74 19.74 0 0 0 3.68 4.37a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13c.13-.09.25-.19.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01c.12.1.24.2.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .08.03 19.83 19.83 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"/>
-                        </svg>
-                    </a>
+                <div class="footer-bottom">
+                    <span>© 2026 Daniel Sobiech · AI Helper. All rights reserved.</span>
+                    <div class="footer-bottom-right">
+                        <a href="#">Terms of Service</a>
+                        <span class="footer-dot-sep">·</span>
+                        <a href="#">Privacy Policy</a>
+                        <span class="footer-dot-sep">·</span>
+                        <a href="#">Cookie Preferences</a>
+                        <span class="footer-operational">All systems operational</span>
+                    </div>
                 </div>
-                <span class="footer-copy">Copyright (c) 2026 [Daniel Sobiech]. All rights reserved.</span>
             </div>
         </footer>
     </div>

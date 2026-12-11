@@ -1,248 +1,219 @@
 /* Copyright (c) 2026 [Daniel Sobiech]. All rights reserved. */
-/* ==========================================
-   APP MAKER - EKRAN WORK IN PROGRESS
-   ========================================== */
+/* =========================================================
+   AI Helper — App Maker (In Development Status Page)
+   ========================================================= */
 
-main#am-wip {
-    width: 95%;
-    max-width: 1440px;
-    min-height: 0;
-    flex: 1;
-    margin: 22px auto 0 auto;
-    padding: 36px 20px;
-    background: transparent;
-    color: #f1f1f5;
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
+main#am-main {
+  width: 100%;
+  flex: 1;
+  padding: 64px var(--page-gutter, 24px) 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.am-wip-card {
-    width: 100%;
-    max-width: 620px;
-    padding: 42px 38px;
-    border-radius: 26px;
-    background:
-        radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.16), transparent 52%),
-        radial-gradient(circle at 82% 88%, rgba(116, 77, 255, 0.18), transparent 55%),
-        rgba(20, 20, 30, 0.62);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
-    border: 1px solid rgba(139, 92, 246, 0.28);
-    box-shadow:
-        0 22px 60px rgba(0, 0, 0, 0.48),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 18px;
+.am-card {
+  width: 100%;
+  max-width: 680px;
+  padding: 40px 44px 36px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 }
 
-.am-wip-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 14px;
-    border-radius: 999px;
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.34);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.7px;
-    color: #7dd3fc;
+body.light-mode .am-card {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
 }
 
-.am-badge-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #38bdf8;
-    box-shadow: 0 0 10px #38bdf8;
-    animation: status-glow 2s infinite ease-in-out;
+/* Status badge */
+.am-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  margin-bottom: 24px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
 }
 
-.am-wip-icon {
-    width: 68px;
-    height: 68px;
-    margin-top: 4px;
-    border-radius: 20px;
-    background: linear-gradient(135deg, #38bdf8 0%, #744dff 100%);
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow:
-        0 0 28px rgba(56, 189, 248, 0.38),
-        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+.am-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-amber);
+  flex-shrink: 0;
 }
 
-.am-wip-title {
-    font-size: clamp(26px, 3vw, 34px);
-    font-weight: 700;
-    letter-spacing: -0.5px;
-    color: #ffffff;
-    margin: 0;
+/* Center icon tile */
+.am-icon-box {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
 }
 
-.am-wip-desc {
-    max-width: 470px;
-    font-size: 14.5px;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.65);
-    margin: -4px 0 4px 0;
+.am-title {
+  margin: 0 0 12px;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
 }
 
-/* Pasek postępu */
-.am-progress-wrap {
-    width: 100%;
-    max-width: 400px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+.am-desc {
+  margin: 0 0 32px;
+  max-width: 500px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* Progress bar section */
+.am-progress-block {
+  width: 100%;
+  margin-bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .am-progress-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
 }
 
-.am-progress-pct {
-    color: #c4b5fd;
-    font-weight: 600;
+.am-progress-label {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.am-progress-state {
+  color: var(--text-muted);
 }
 
 .am-progress-track {
-    width: 100%;
-    height: 7px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.06);
+  width: 100%;
+  height: 7px;
+  background: var(--bg-surface-hover);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
 }
 
 .am-progress-fill {
-    width: 42%;
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #38bdf8, #a855f7, #744dff);
-    box-shadow: 0 0 14px rgba(116, 77, 255, 0.65);
-    animation: am-progress-pulse 2.8s ease-in-out infinite;
+  height: 100%;
+  background: var(--btn-primary-bg);
+  border-radius: var(--radius-pill);
+  transition: width 0.35s var(--ease-out);
 }
 
-@keyframes am-progress-pulse {
-    0%, 100% { width: 38%; opacity: 0.85; }
-    50% { width: 58%; opacity: 1; }
+/* Feature tags */
+.am-tags {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 30px;
 }
 
-/* Pigułki planowanych funkcji */
-.am-feature-pills {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 2px;
+.am-tag {
+  padding: 5px 11px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
-.am-pill {
-    padding: 6px 13px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    color: rgba(255, 255, 255, 0.78);
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* Przyciski */
-.am-wip-actions {
-    margin-top: 8px;
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-
-.am-btn-primary,
-.am-btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 22px;
-    border-radius: 12px;
-    font-size: 13.5px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+/* Action buttons */
+.am-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .am-btn-primary {
-    background: linear-gradient(135deg, #835eff, #663df5);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    color: #ffffff;
-    box-shadow: 0 0 18px rgba(116, 77, 255, 0.45);
+  height: 40px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border: 1px solid var(--btn-primary-bg);
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
 .am-btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0 26px rgba(116, 77, 255, 0.75);
+  background: var(--btn-primary-hover);
+}
+
+.am-btn-primary:active {
+  transform: scale(0.99);
 }
 
 .am-btn-secondary {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: rgba(255, 255, 255, 0.85);
+  height: 40px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .am-btn-secondary:hover {
-    transform: translateY(-2px);
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
 }
 
-/* Light Mode */
-body.light-mode .am-wip-card {
-    background:
-        radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.12), transparent 52%),
-        rgba(255, 255, 255, 0.82);
-    border-color: rgba(116, 77, 255, 0.24);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.08);
-}
-
-body.light-mode .am-wip-title {
-    color: #1a1a24;
-}
-
-body.light-mode .am-wip-desc,
-body.light-mode .am-progress-meta {
-    color: rgba(26, 26, 36, 0.62);
-}
-
-body.light-mode .am-wip-badge {
-    background: rgba(14, 165, 233, 0.1);
-    color: #0284c7;
-}
-
-body.light-mode .am-progress-pct {
-    color: #663df5;
-}
-
-body.light-mode .am-progress-track {
-    background: rgba(0, 0, 0, 0.08);
-}
-
-body.light-mode .am-pill,
-body.light-mode .am-btn-secondary {
-    background: #ececf6;
-    border-color: rgba(0, 0, 0, 0.11);
-    color: #1a1a24;
-}
-
-body.light-mode .am-btn-secondary:hover {
-    background: #e2e2f2;
+@media (max-width: 600px) {
+  main#am-main {
+    padding: 36px 16px 56px;
+  }
+  .am-card {
+    padding: 28px 20px 26px;
+  }
+  .am-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+  .am-btn-primary,
+  .am-btn-secondary {
+    width: 100%;
+  }
 }
