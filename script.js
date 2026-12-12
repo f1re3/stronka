@@ -10,6 +10,24 @@ function triggerPop(element) {
     element.classList.add("pop");
 }
 
+function escapeHtml(str) {
+    return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = "";
+    bytes.forEach((b) => {
+        binary += String.fromCharCode(b);
+    });
+    return btoa(binary);
+}
+
 // ==========================================
 // 1. WCZYTYWANIE ZAPISANYCH USTAWIEŃ NA STARCIE
 // ==========================================
@@ -91,9 +109,11 @@ document.querySelectorAll(".file-input").forEach((input) => {
     });
 });
 
-// Wysyłanie wiadomości, plików, zdjęć i rysunku z Visual do wspólnego czatu
+// Wysyłanie wiadomości, plików, zdjęć i rysunku z Visual do wspólnego czatu + AI Agent
 document.querySelectorAll(".send-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
+        if (window.AIHelperAgent?.isBusy()) return;
+
         const inputEl = document.getElementById(btn.dataset.input);
         const messagesEl = document.getElementById(btn.dataset.target || "code-messages");
         const panel = btn.dataset.input === "visual-input" ? "visual" : "code";
@@ -104,21 +124,23 @@ document.querySelectorAll(".send-btn").forEach((btn) => {
 
         if (!text && !attachedFile && !includeSketch) return;
 
+        let capturedSketchUrl = null;
+
         if (messagesEl) {
             const msg = document.createElement("div");
             msg.className = "msg msg-user";
 
             // 1. Zrzut całej strony + rysunku z Visual
             if (includeSketch) {
-                const sketchUrl = await captureVisualWithDrawing();
-                if (sketchUrl) {
+                capturedSketchUrl = await captureVisualWithDrawing();
+                if (capturedSketchUrl) {
                     const wrap = document.createElement("div");
                     wrap.className = "msg-sketch-wrap";
                     wrap.innerHTML = `<span class="msg-sketch-tag">Visual Sketch</span>`;
                     const img = document.createElement("img");
                     img.className = "msg-img";
-                    img.src = sketchUrl;
-                    img.alt = "Podgląd strony z rysunkiem";
+                    img.src = capturedSketchUrl;
+                    img.alt = "Page preview with sketch";
                     wrap.appendChild(img);
                     msg.appendChild(wrap);
                 }
@@ -168,6 +190,17 @@ document.querySelectorAll(".send-btn").forEach((btn) => {
         scope?.querySelectorAll(".file-input").forEach((inp) => (inp.value = ""));
         const label = scope?.querySelector(".attached-name");
         if (label) label.textContent = "";
+
+        // Uruchom pętlę agenta AI
+        if (window.AIHelperAgent) {
+            window.AIHelperAgent.sendMessage({
+                text,
+                sketchDataUrl: capturedSketchUrl,
+                attachedFile,
+                messagesEl,
+                fromPanel: panel
+            });
+        }
     });
 });
 
@@ -202,98 +235,30 @@ if (copyCodeBtn && aiCodeText) {
 // 5. PLIKI PROJEKTU (SORTOWANIE + STATUSY + CODE/FILES)
 // ==========================================
 
-const projectFiles = [
-    {
-        name: "index.html",
-        lang: "html",
-        badge: "HTML",
-        status: "ready",
-        content: `<!DOCTYPE html>
+const projectFiles = [];
+
+function createBlankProjectFiles(projectName = "New Project") {
+    const safeTitle = escapeHtml(projectName);
+    return [
+        {
+            name: "index.html",
+            lang: "html",
+            badge: "HTML",
+            status: "draft",
+            content: `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>AI Generated Page</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="animations.css">
-    <script src="script.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${safeTitle}</title>
 </head>
 <body>
-    <button id="ai-btn" class="ai-btn">Click me</button>
+    
 </body>
 </html>`
-    },
-    {
-        name: "style.css",
-        lang: "css",
-        badge: "CSS",
-        status: "in-progress",
-        content: `/* Główne style strony */
-body {
-    margin: 0;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #14141a;
+        }
+    ];
 }
-
-.ai-btn {
-    padding: 12px 28px;
-    background: #744dff;
-    color: whitesmoke;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 12px;
-    font-size: 16px;
-}`
-    },
-    {
-        name: "animations.css",
-        lang: "css",
-        badge: "CSS",
-        status: "in-progress",
-        content: `/* Animacje i efekty hover */
-.ai-btn {
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.ai-btn:hover {
-    transform: translateY(-3px) scale(1.04);
-    box-shadow: 0 0 20px rgba(116, 77, 255, 0.65);
-}
-
-.ai-btn:active {
-    transform: scale(0.96);
-}`
-    },
-    {
-        name: "script.js",
-        lang: "js",
-        badge: "JS",
-        status: "draft",
-        content: `// Interakcja przycisku
-const btn = document.getElementById("ai-btn");
-
-btn.addEventListener("click", () => {
-    console.log("AI Helper działa!");
-    btn.textContent = "Clicked!";
-});`
-    },
-    {
-        name: "config.json",
-        lang: "json",
-        badge: "JSON",
-        status: "ready",
-        content: `{
-    "projectName": "AI Helper Demo",
-    "version": "1.0.0",
-    "theme": {
-        "primary": "#744dff",
-        "background": "#14141a",
-        "darkMode": true
-    }
-}`
-    }
-];
 
 function highlightCode(code, lang) {
     const LT = "&" + "lt;";
@@ -565,7 +530,7 @@ function renderWorkspaceFiles() {
         if (visibleFiles.length === 0) {
             const empty = document.createElement("div");
             empty.className = "files-empty";
-            empty.textContent = "Brak plików spełniających wybrane filtry.";
+            empty.textContent = "No files match the selected filters.";
             fileListContainer.appendChild(empty);
         } else {
             visibleFiles.forEach((file) => {
@@ -579,7 +544,7 @@ function renderWorkspaceFiles() {
                     <span class="file-name" title="${file.name}">${file.name}</span>
                     <span class="file-size">${sizeKB}</span>
                     <div class="file-status">
-                        <select class="status-select status-${file.status}" aria-label="Status pliku">
+                        <select class="status-select status-${file.status}" aria-label="File status">
                             <option value="ready" ${file.status === "ready" ? "selected" : ""}>Ready</option>
                             <option value="in-progress" ${file.status === "in-progress" ? "selected" : ""}>In Progress</option>
                             <option value="draft" ${file.status === "draft" ? "selected" : ""}>Draft</option>
@@ -693,8 +658,6 @@ document.querySelectorAll(".sort-btn").forEach((btn) => {
 
 renderWorkspaceFiles();
 
-renderWorkspaceFiles();
-
 if (codeTabsContainer) {
     // Przewijanie kółkiem myszki
     codeTabsContainer.addEventListener("wheel", (e) => {
@@ -743,6 +706,7 @@ if (savedProjectName && projectNameEl && projectNameInput) {
 }
 
 function startRename() {
+    if (!getActiveProjectForType("HTML")) return;
     if (!projectNameEl || !projectNameInput) return;
     projectNameInput.value = projectNameEl.textContent.trim();
     projectNameEl.hidden = true;
@@ -775,7 +739,7 @@ if (renameProjectBtn && projectNameInput) {
 if (downloadAllBtn) {
     downloadAllBtn.addEventListener("click", async () => {
         if (typeof JSZip === "undefined") {
-            alert("Nie załadowano biblioteki JSZip.");
+            alert("Failed to load JSZip library.");
             return;
         }
 
@@ -1066,6 +1030,16 @@ async function captureVisualWithDrawing() {
     return drawCanvas ? drawCanvas.toDataURL("image/png") : null;
 }
 
+let previewRuntimeErrors = [];
+
+window.addEventListener("message", (e) => {
+    if (e.data?.type === "aihelper:preview-error" && e.data.message) {
+        if (previewRuntimeErrors.length < 20) {
+            previewRuntimeErrors.push(String(e.data.message));
+        }
+    }
+});
+
 function renderLivePreview() {
     if (!liveFrame) return;
 
@@ -1084,6 +1058,26 @@ function renderLivePreview() {
 
     hasDrawing = false;
     drawHistory = [];
+    previewRuntimeErrors = [];
+
+    const errorHookScript = `
+        (function() {
+            function report(msg) {
+                try { window.parent.postMessage({ type: "aihelper:preview-error", message: String(msg) }, "*"); } catch (e) {}
+            }
+            window.addEventListener("error", function(ev) {
+                report((ev.message || "Runtime error") + (ev.lineno ? " (line " + ev.lineno + ")" : ""));
+            });
+            window.addEventListener("unhandledrejection", function(ev) {
+                report("Unhandled Promise rejection: " + (ev.reason && ev.reason.message ? ev.reason.message : ev.reason));
+            });
+            const origErr = console.error;
+            console.error = function() {
+                report("console.error: " + Array.from(arguments).join(" "));
+                return origErr.apply(console, arguments);
+            };
+        })();
+    `;
 
     liveFrame.srcdoc =
         `<!DOCTYPE html>
@@ -1091,6 +1085,7 @@ function renderLivePreview() {
 <head>
     <meta charset="UTF-8">
     <style>${cssFiles}</style>
+    <script>${errorHookScript}<` + `/script>
 </head>
 <body>
     ${bodyContent}
@@ -1217,14 +1212,46 @@ const confirmProjectBtn = document.getElementById("confirm-project-btn");
 const typeChoices = document.querySelectorAll(".type-choice");
 const upgradeProBtn = document.getElementById("upgrade-pro-btn");
 
-const defaultHomeProjects = [
-    { name: "Portfolio Dark UI", type: "HTML", status: "ready", statusLabel: "Ready", edited: "Edited 2 hours ago" },
-    { name: "TaskFlow Mobile", type: "APP", status: "in-progress", statusLabel: "In Progress", edited: "Edited 1 day ago" },
-    { name: "Landing Page v2", type: "HTML", status: "ready", statusLabel: "Ready", edited: "Edited 3 days ago" }
-];
+const defaultHomeProjects = [];
 
-let homeProjects = JSON.parse(localStorage.getItem("homeProjects") || "null") || defaultHomeProjects;
+let homeProjects = JSON.parse(localStorage.getItem("homeProjects") || "null") || [];
 let selectedNewType = "HTML";
+
+function getProjectNamesByType(type) {
+    return homeProjects
+        .filter((p) => (p.type || "HTML") === type)
+        .map((p) => p.name);
+}
+
+function getActiveProjectForType(type) {
+    const allowed = getProjectNamesByType(type);
+    if (allowed.length === 0) return null;
+
+    const typed = localStorage.getItem(`activeProject_${type}`);
+    if (typed && allowed.includes(typed)) return typed;
+
+    const generic = localStorage.getItem("projectName");
+    if (generic && allowed.includes(generic)) return generic;
+
+    return allowed[0];
+}
+
+function setActiveProjectForType(type, name) {
+    if (name) {
+        localStorage.setItem(`activeProject_${type}`, name);
+        localStorage.setItem("projectName", name);
+    } else {
+        localStorage.removeItem(`activeProject_${type}`);
+    }
+}
+
+// Wspólne API dla Website Makera ("HTML") i przyszłego App Makera ("APP")
+window.AIHelperProjects = {
+    getByType: (type) => homeProjects.filter((p) => (p.type || "HTML") === type),
+    getNamesByType: getProjectNamesByType,
+    getActiveForType: getActiveProjectForType,
+    setActiveForType: setActiveProjectForType
+};
 
 const trashIconSvg = `
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -1243,7 +1270,7 @@ function confirmDeleteProject(projName, onConfirm) {
         overlay.innerHTML = `
             <div class="delete-modal">
                 <h3>Delete Project?</h3>
-                <p>Czy na pewno chcesz usunąć <strong id="delete-modal-name"></strong>? Wszystkie zapisane pliki i checkpointy tego projektu zostaną usunięte.</p>
+                <p>Are you sure you want to delete <strong id="delete-modal-name"></strong>? All saved files and checkpoints for this project will be permanently removed.</p>
                 <div class="delete-modal-actions">
                     <button type="button" id="delete-cancel-btn" class="delete-cancel-btn">Cancel</button>
                     <button type="button" id="delete-confirm-btn" class="delete-confirm-btn">Delete</button>
@@ -1283,11 +1310,12 @@ function persistHomeProjects() {
     localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
     return window.AIHelperCloud?.save({
         homeProjects,
-        activeProjectName: localStorage.getItem("projectName") || homeProjects[0]?.name || ""
+        activeProjectName: localStorage.getItem("projectName") || ""
     });
 }
 
 function removeProjectFromStorage(name) {
+    const removed = homeProjects.find((p) => p.name === name);
     homeProjects = homeProjects.filter((p) => p.name !== name);
     localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
 
@@ -1300,6 +1328,14 @@ function removeProjectFromStorage(name) {
         }
         updatedStore = store;
     } catch {}
+
+    if (removed) {
+        const type = removed.type || "HTML";
+        if (localStorage.getItem(`activeProject_${type}`) === name) {
+            const nextOfType = getProjectNamesByType(type)[0] || null;
+            setActiveProjectForType(type, nextOfType);
+        }
+    }
 
     if (localStorage.getItem("projectName") === name) {
         if (homeProjects.length > 0) {
@@ -1344,20 +1380,29 @@ function renderHomeProjects() {
     if (homeProjects.length === 0) {
         homeProjectsGrid.innerHTML = `
             <div class="home-projects-empty">
-                No projects yet. Click <strong>+ New Project</strong> to create one.
+                <p>No projects yet. Create your first website or app to get started.</p>
+                <button type="button" id="empty-create-project-btn" class="btn-primary-solid">
+                    <span>+</span>
+                    <span>Create New Project</span>
+                </button>
             </div>
         `;
+        homeProjectsGrid.querySelector("#empty-create-project-btn")?.addEventListener("click", () => {
+            newProjectBtn?.click();
+        });
         return;
     }
 
     homeProjects.forEach((proj) => {
-        const targetUrl = proj.type === "APP" ? "./AM.html" : "./WSM.html";
+        const projType = proj.type || "HTML";
+        const targetUrl = projType === "APP" ? "./AM.html" : "./WSM.html";
+        const safeName = escapeHtml(proj.name);
         const card = document.createElement("div");
         card.className = "project-card";
         card.innerHTML = `
             <div class="project-card-top">
-                <span class="project-card-title" title="${proj.name}">${proj.name}</span>
-                <span class="proj-badge ${proj.type.toLowerCase()}">${proj.type}</span>
+                <span class="project-card-title" title="${safeName}">${safeName}</span>
+                <span class="proj-badge ${projType.toLowerCase()}">${projType}</span>
             </div>
             <div class="project-card-bottom">
                 <div class="project-meta">
@@ -1372,7 +1417,7 @@ function renderHomeProjects() {
         `;
 
         card.querySelector(".open-proj-btn").addEventListener("click", () => {
-            localStorage.setItem("projectName", proj.name);
+            setActiveProjectForType(projType, proj.name);
         });
 
         card.querySelector(".delete-proj-btn").addEventListener("click", () => {
@@ -1398,7 +1443,7 @@ window.addEventListener("aihelper:cloud-sync", (e) => {
         homeProjects = cloud.homeProjects;
         localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
     } else if (cloud.isFresh) {
-        homeProjects = JSON.parse(JSON.stringify(defaultHomeProjects));
+        homeProjects = [];
         persistHomeProjects();
     }
     if (cloud.activeProjectName) {
@@ -1442,14 +1487,16 @@ typeChoices.forEach((btn) => {
 if (confirmProjectBtn) {
     confirmProjectBtn.addEventListener("click", async () => {
         const name = newProjectInput?.value.trim() || "Untitled Project";
-        homeProjects.unshift({
-            name,
-            type: selectedNewType,
-            status: "in-progress",
-            statusLabel: "In Progress",
-            edited: "Just now"
-        });
-        localStorage.setItem("projectName", name);
+        if (!homeProjects.some((p) => p.name === name && p.type === selectedNewType)) {
+            homeProjects.unshift({
+                name,
+                type: selectedNewType,
+                status: "in-progress",
+                statusLabel: "In Progress",
+                edited: "Just now"
+            });
+        }
+        setActiveProjectForType(selectedNewType, name);
         await persistHomeProjects();
         window.location.href = selectedNewType === "APP" ? "./AM.html" : "./WSM.html";
     });
@@ -1521,7 +1568,6 @@ if (workspaceTopbar) {
 
     // --- STAN PROJEKTÓW W LOCALSTORAGE ---
     const STORAGE_KEY = "aiHelperProjectsStore";
-    const defaultFilesSnapshot = JSON.parse(JSON.stringify(projectFiles));
 
     function loadProjectsStore() {
         try {
@@ -1542,21 +1588,25 @@ if (workspaceTopbar) {
         });
     }
 
+    const WORKSPACE_TYPE = "HTML";
+
     function getActiveProjectName() {
-        return localStorage.getItem("projectName") || homeProjects[0]?.name || "Portfolio Dark UI";
+        return getActiveProjectForType(WORKSPACE_TYPE);
     }
 
     function ensureProjectData(name) {
+        if (!name) return null;
         if (!projectsStore[name]) {
+            const starterFiles = createBlankProjectFiles(name);
             projectsStore[name] = {
-                files: JSON.parse(JSON.stringify(defaultFilesSnapshot)),
+                files: starterFiles,
                 github: null,
                 checkpoints: [
                     {
                         id: "cp-init",
-                        message: "v1.0 - Initial files",
+                        message: "v1.0 - Initial index.html",
                         time: "Initial",
-                        files: JSON.parse(JSON.stringify(defaultFilesSnapshot))
+                        files: JSON.parse(JSON.stringify(starterFiles))
                     }
                 ],
                 autoSync: false
@@ -1568,26 +1618,44 @@ if (workspaceTopbar) {
 
     function syncCurrentProjectFilesToStore() {
         const name = getActiveProjectName();
+        if (!name) return;
         const data = ensureProjectData(name);
         data.files = JSON.parse(JSON.stringify(projectFiles));
         saveProjectsStore();
     }
 
     function applyProjectToWorkspace(name) {
-        localStorage.setItem("projectName", name);
+        const topbarLabel = document.getElementById("topbar-project-name");
+
+        if (!name) {
+            setActiveProjectForType(WORKSPACE_TYPE, null);
+            projectFiles.length = 0;
+
+            if (topbarLabel) topbarLabel.textContent = "No project";
+            if (projectNameEl) projectNameEl.textContent = "No project";
+            if (projectNameInput) projectNameInput.value = "";
+
+            renderWorkspaceFiles();
+            if (aiCodeText) aiCodeText.innerHTML = "";
+            if (liveFrame) {
+                liveFrame.srcdoc = `<!DOCTYPE html><html lang="en"><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#111114;color:#71717a;font-family:Inter,system-ui,sans-serif;font-size:14px;">Create a website project to start building.</body></html>`;
+            }
+
+            renderProjectDropdownList();
+            renderGithubPopover();
+            return;
+        }
+
+        setActiveProjectForType(WORKSPACE_TYPE, name);
         const data = ensureProjectData(name);
 
-        // Podmień zawartość tablicy projectFiles w miejscu
         projectFiles.length = 0;
         data.files.forEach((f) => projectFiles.push({ ...f }));
 
-        // Zaktualizuj nazwy w topbarze i w zakładce Files
-        const topbarLabel = document.getElementById("topbar-project-name");
         if (topbarLabel) topbarLabel.textContent = name;
         if (projectNameEl) projectNameEl.textContent = name;
         if (projectNameInput) projectNameInput.value = name;
 
-        // Odśwież zakładki kodu, listę plików i Live Preview
         renderWorkspaceFiles();
         if (projectFiles.length > 0) {
             openCodeFile(projectFiles[0].name);
@@ -1609,13 +1677,7 @@ if (workspaceTopbar) {
     const wsmConfirmBtn = document.getElementById("wsm-confirm-project-btn");
 
     function getAllProjectNames() {
-        const names = new Set();
-        homeProjects.forEach((p) => {
-            if (p.type !== "APP") names.add(p.name);
-        });
-        Object.keys(projectsStore).forEach((n) => names.add(n));
-        names.add(getActiveProjectName());
-        return Array.from(names);
+        return getProjectNamesByType(WORKSPACE_TYPE);
     }
 
     function renderProjectDropdownList() {
@@ -1630,18 +1692,18 @@ if (workspaceTopbar) {
             const selectBtn = document.createElement("button");
             selectBtn.type = "button";
             selectBtn.className = "topbar-project-item" + (name === activeName ? " active" : "");
-            selectBtn.innerHTML = `<span>${name.replace(/</g, "<")}</span>${name === activeName ? '<span class="proj-check">✓</span>' : ""}`;
+            selectBtn.innerHTML = `<span>${escapeHtml(name)}</span>${name === activeName ? '<span class="proj-check">✓</span>' : ""}`;
             selectBtn.addEventListener("click", () => {
                 syncCurrentProjectFilesToStore();
                 applyProjectToWorkspace(name);
                 closeAllPopovers();
-                showWorkspaceToast(`Przełączono projekt: ${name}`);
+                showWorkspaceToast(`Switched to project: ${name}`);
             });
 
             const deleteBtn = document.createElement("button");
             deleteBtn.type = "button";
             deleteBtn.className = "topbar-proj-delete";
-            deleteBtn.title = "Usuń projekt";
+            deleteBtn.title = "Delete project";
             deleteBtn.setAttribute("aria-label", `Delete ${name}`);
             deleteBtn.innerHTML = trashIconSvg;
             deleteBtn.addEventListener("click", (e) => {
@@ -1653,14 +1715,13 @@ if (workspaceTopbar) {
                     saveProjectsStore();
 
                     if (wasActive) {
-                        const remaining = getAllProjectNames().filter((n) => n !== name);
-                        const nextName = remaining[0] || "Untitled Project";
+                        const nextName = getAllProjectNames()[0] || null;
                         applyProjectToWorkspace(nextName);
                     } else {
                         renderProjectDropdownList();
                     }
 
-                    showWorkspaceToast(`Usunięto projekt: ${name}`);
+                    showWorkspaceToast(`Deleted project: ${name}`);
                 });
             });
 
@@ -1691,7 +1752,7 @@ if (workspaceTopbar) {
 
             syncCurrentProjectFilesToStore();
 
-            if (!homeProjects.some((p) => p.name === newName)) {
+            if (!homeProjects.some((p) => p.name === newName && (p.type || "HTML") === "HTML")) {
                 homeProjects.unshift({
                     name: newName,
                     type: "HTML",
@@ -1702,32 +1763,25 @@ if (workspaceTopbar) {
                 localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
             }
 
+            const starterFiles = createBlankProjectFiles(newName);
             projectsStore[newName] = {
-                files: [
+                files: starterFiles,
+                github: null,
+                checkpoints: [
                     {
-                        name: "index.html",
-                        lang: "html",
-                        badge: "HTML",
-                        status: "draft",
-                        content: `<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <title>${newName}</title>\n    <link rel="stylesheet" href="style.css">\n</head>\n<body>\n    <h1>${newName}</h1>\n</body>\n</html>`
-                    },
-                    {
-                        name: "style.css",
-                        lang: "css",
-                        badge: "CSS",
-                        status: "draft",
-                        content: `body {\n    margin: 0;\n    min-height: 100vh;\n    display: grid;\n    place-items: center;\n    background: #14141a;\n    color: #f1f1f5;\n    font-family: system-ui, sans-serif;\n}`
+                        id: "cp-init",
+                        message: "v1.0 - Initial index.html",
+                        time: "Initial",
+                        files: JSON.parse(JSON.stringify(starterFiles))
                     }
                 ],
-                github: null,
-                checkpoints: [],
                 autoSync: false
             };
             saveProjectsStore();
 
             wsmNewOverlay.classList.remove("open");
             applyProjectToWorkspace(newName);
-            showWorkspaceToast(`Utworzono projekt: ${newName}`);
+            showWorkspaceToast(`Created project: ${newName}`);
         };
 
         wsmConfirmBtn?.addEventListener("click", createWsmProject);
@@ -1787,6 +1841,11 @@ if (workspaceTopbar) {
         }
 
         importFolderInput.addEventListener("change", async () => {
+            if (!getActiveProjectName()) {
+                showWorkspaceToast("Create a project first before importing files.");
+                return;
+            }
+
             const files = Array.from(importFolderInput.files || []);
             if (files.length === 0) return;
 
@@ -1810,7 +1869,7 @@ if (workspaceTopbar) {
             }
 
             if (imported.length === 0) {
-                showWorkspaceToast("Nie znaleziono plików kodu w tym folderze.");
+                showWorkspaceToast("No supported code files found in this folder.");
                 return;
             }
 
@@ -1834,8 +1893,8 @@ if (workspaceTopbar) {
             renderLivePreview();
             closeAllPopovers();
 
-            const modeLabel = importMode === "replace" ? "Załadowano" : "Dodano";
-            showWorkspaceToast(`${modeLabel} ${imported.length} plików z folderu.`);
+            const modeLabel = importMode === "replace" ? "Loaded" : "Added";
+            showWorkspaceToast(`${modeLabel} ${imported.length} ${imported.length === 1 ? "file" : "files"} from folder.`);
         });
     }
 
@@ -1857,8 +1916,39 @@ if (workspaceTopbar) {
 
     let selectedCheckpointId = null;
 
+    const GH_TOKENS_SESSION_KEY = "ai_helper_gh_tokens";
+
+    function getSessionGhToken(projectName) {
+        try {
+            const map = JSON.parse(sessionStorage.getItem(GH_TOKENS_SESSION_KEY) || "{}");
+            return map[projectName] || "";
+        } catch {
+            return "";
+        }
+    }
+
+    function setSessionGhToken(projectName, token) {
+        try {
+            const map = JSON.parse(sessionStorage.getItem(GH_TOKENS_SESSION_KEY) || "{}");
+            if (token) {
+                map[projectName] = token;
+            } else {
+                delete map[projectName];
+            }
+            sessionStorage.setItem(GH_TOKENS_SESSION_KEY, JSON.stringify(map));
+        } catch {}
+    }
+
     function renderGithubPopover() {
-        const data = ensureProjectData(getActiveProjectName());
+        const activeName = getActiveProjectName();
+        if (!activeName) {
+            if (ghConnectView) ghConnectView.hidden = false;
+            if (ghConnectedView) ghConnectedView.hidden = true;
+            if (ghStatusDot) ghStatusDot.className = "tb-dot gray";
+            return;
+        }
+
+        const data = ensureProjectData(activeName);
         const isConnected = Boolean(data.github && data.github.repo);
 
         if (ghConnectView) ghConnectView.hidden = isConnected;
@@ -1894,7 +1984,7 @@ if (workspaceTopbar) {
                 item.type = "button";
                 item.className = "checkpoint-item" + (cp.id === selectedCheckpointId ? " selected" : "");
                 const prefix = cp.id === selectedCheckpointId ? "✓ " : "• ";
-                item.innerHTML = `<span class="cp-msg">${prefix}${cp.message.replace(/</g, "<")}</span><span class="cp-time">${cp.time}</span>`;
+                item.innerHTML = `<span class="cp-msg">${prefix}${escapeHtml(cp.message)}</span><span class="cp-time">${escapeHtml(cp.time)}</span>`;
                 item.addEventListener("click", () => {
                     selectedCheckpointId = cp.id;
                     renderGithubPopover();
@@ -1906,16 +1996,24 @@ if (workspaceTopbar) {
 
     if (ghConnectBtn) {
         ghConnectBtn.addEventListener("click", () => {
+            const activeName = getActiveProjectName();
+            if (!activeName) {
+                showWorkspaceToast("Create a project first before connecting GitHub.");
+                return;
+            }
+
             const repo = ghRepoInput?.value.trim();
             if (!repo || !repo.includes("/")) {
-                showWorkspaceToast("Podaj repo w formacie: nazwa_uzytkownika/nazwa_repo");
+                showWorkspaceToast("Enter repository in format: owner/repo");
                 return;
             }
             const branch = ghBranchInput?.value.trim() || "main";
             const token = ghTokenInput?.value.trim() || "";
 
-            const data = ensureProjectData(getActiveProjectName());
-            data.github = { repo, branch, token };
+            const data = ensureProjectData(activeName);
+            data.github = { repo, branch }; // bez tokena w bazie!
+            setSessionGhToken(activeName, token);
+
             if (!data.checkpoints || data.checkpoints.length === 0) {
                 data.checkpoints = [
                     {
@@ -1927,18 +2025,21 @@ if (workspaceTopbar) {
                 ];
             }
             saveProjectsStore();
+            if (ghTokenInput) ghTokenInput.value = "";
             renderGithubPopover();
-            showWorkspaceToast(`Podpięto repozytorium: ${repo}`);
+            showWorkspaceToast(`Connected repository: ${repo}`);
         });
     }
 
     if (ghDisconnectBtn) {
         ghDisconnectBtn.addEventListener("click", () => {
-            const data = ensureProjectData(getActiveProjectName());
+            const activeName = getActiveProjectName();
+            const data = ensureProjectData(activeName);
             data.github = null;
+            setSessionGhToken(activeName, "");
             saveProjectsStore();
             renderGithubPopover();
-            showWorkspaceToast("Odłączono repozytorium GitHub.");
+            showWorkspaceToast("Disconnected GitHub repository.");
         });
     }
 
@@ -1950,9 +2051,9 @@ if (workspaceTopbar) {
         });
     }
 
-    async function pushFilesToRealGithub(ghConfig, commitMessage) {
+    async function pushFilesToRealGithub(ghConfig, token, commitMessage) {
         const headers = {
-            Authorization: `Bearer ${ghConfig.token}`,
+            Authorization: `Bearer ${token}`,
             Accept: "application/vnd.github+json",
             "Content-Type": "application/json"
         };
@@ -1967,7 +2068,7 @@ if (workspaceTopbar) {
                 sha = existing.sha;
             }
 
-            const base64Content = btoa(unescape(encodeURIComponent(file.content)));
+            const base64Content = utf8ToBase64(file.content);
             const putRes = await fetch(url, {
                 method: "PUT",
                 headers,
@@ -1980,24 +2081,26 @@ if (workspaceTopbar) {
             });
 
             if (!putRes.ok) {
-                throw new Error(`GitHub API error (${putRes.status}) przy pliku ${file.name}`);
+                throw new Error(`GitHub API error (${putRes.status}) for file ${file.name}`);
             }
         }
     }
 
     if (ghPushBtn) {
         ghPushBtn.addEventListener("click", async () => {
-            const data = ensureProjectData(getActiveProjectName());
+            const activeName = getActiveProjectName();
+            const data = ensureProjectData(activeName);
             if (!data.github) return;
 
+            const token = getSessionGhToken(activeName);
             const versionNum = `v1.${(data.checkpoints?.length || 0) + 1}`;
             const msg = ghCommitInput?.value.trim() || `${versionNum} - Update from AI Helper`;
             const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
             ghPushBtn.disabled = true;
             try {
-                if (data.github.token) {
-                    await pushFilesToRealGithub(data.github, msg);
+                if (token) {
+                    await pushFilesToRealGithub(data.github, token, msg);
                 }
 
                 const newCp = {
@@ -2013,13 +2116,13 @@ if (workspaceTopbar) {
                 if (ghCommitInput) ghCommitInput.value = "";
                 renderGithubPopover();
                 showWorkspaceToast(
-                    data.github.token
-                        ? `Wysłano na GitHub (${data.github.repo}): ${msg}`
-                        : `Zapisano checkpoint lokalny: ${msg}`
+                    token
+                        ? `Pushed to GitHub (${data.github.repo}): ${msg}`
+                        : `Saved local checkpoint: ${msg}`
                 );
             } catch (err) {
                 console.error(err);
-                showWorkspaceToast(`Błąd pusha: ${err.message}`);
+                showWorkspaceToast(`Push failed: ${err.message}`);
             } finally {
                 ghPushBtn.disabled = false;
             }
@@ -2031,7 +2134,7 @@ if (workspaceTopbar) {
             const data = ensureProjectData(getActiveProjectName());
             const cp = (data.checkpoints || []).find((c) => c.id === selectedCheckpointId);
             if (!cp || !cp.files) {
-                showWorkspaceToast("Wybierz checkpoint do przywrócenia.");
+                showWorkspaceToast("Select a checkpoint to restore.");
                 return;
             }
 
@@ -2042,7 +2145,7 @@ if (workspaceTopbar) {
             if (projectFiles.length > 0) openCodeFile(projectFiles[0].name);
             renderLivePreview();
             closeAllPopovers();
-            showWorkspaceToast(`Przywrócono checkpoint: ${cp.message}`);
+            showWorkspaceToast(`Restored checkpoint: ${cp.message}`);
         });
     }
 
@@ -2092,7 +2195,7 @@ if (workspaceTopbar) {
         lhStartBtn.addEventListener("click", () => {
             isLocalhostRunning = true;
             updateLocalhostUI();
-            showWorkspaceToast("Localhost Preview uruchomiony (Port 5173).");
+            showWorkspaceToast("Localhost Preview started (Port 5173).");
         });
     }
 
@@ -2113,7 +2216,7 @@ if (workspaceTopbar) {
                 activePreviewBlobUrl = null;
             }
             updateLocalhostUI();
-            showWorkspaceToast("Localhost Preview zatrzymany.");
+            showWorkspaceToast("Localhost Preview stopped.");
         });
     }
 
@@ -2139,4 +2242,129 @@ if (workspaceTopbar) {
         }
         applyProjectToWorkspace(getActiveProjectName());
     });
+
+    // --- 5. MOSTEK WORKSPACE DLA AGENTA AI ---
+    function inferFileMeta(filename) {
+        const ext = filename.split(".").pop().toLowerCase();
+        if (ext === "html" || ext === "htm") return { lang: "html", badge: "HTML" };
+        if (ext === "css" || ext === "scss") return { lang: "css", badge: "CSS" };
+        if (ext === "js" || ext === "mjs" || ext === "jsx") return { lang: "js", badge: "JS" };
+        if (ext === "ts" || ext === "tsx") return { lang: "js", badge: "TS" };
+        if (ext === "json") return { lang: "json", badge: "JSON" };
+        return { lang: "txt", badge: ext.toUpperCase().slice(0, 4) || "FILE" };
+    }
+
+    function refreshWorkspaceAfterAgentEdit(focusFilename) {
+        syncCurrentProjectFilesToStore();
+        renderWorkspaceFiles();
+        if (focusFilename && projectFiles.some((f) => f.name === focusFilename)) {
+            openCodeFile(focusFilename);
+        } else if (projectFiles.length > 0) {
+            openCodeFile(projectFiles[0].name);
+        } else if (aiCodeText) {
+            aiCodeText.innerHTML = "";
+        }
+        renderLivePreview();
+    }
+
+    window.AIHelperWorkspace = {
+        getActiveProjectName,
+        showToast: showWorkspaceToast,
+        getPreviewErrors: () => [...previewRuntimeErrors],
+        listFiles: () =>
+            projectFiles.map((f) => ({
+                name: f.name,
+                lang: f.lang,
+                status: f.status,
+                chars: f.content.length
+            })),
+        readFile: (filename) => {
+            const found = projectFiles.find((f) => f.name === filename);
+            return found ? found.content : null;
+        },
+        writeFile: (filename, content) => {
+            if (!filename || /[\\<>:"|?*]/.test(filename)) {
+                return { ok: false, error: "Invalid filename." };
+            }
+            const meta = inferFileMeta(filename);
+            const existing = projectFiles.find((f) => f.name === filename);
+            if (existing) {
+                existing.content = content;
+                existing.lang = meta.lang;
+                existing.badge = meta.badge;
+                existing.status = "ready";
+            } else {
+                projectFiles.push({
+                    name: filename,
+                    lang: meta.lang,
+                    badge: meta.badge,
+                    status: "ready",
+                    content
+                });
+            }
+            refreshWorkspaceAfterAgentEdit(filename);
+            return { ok: true };
+        },
+        editFile: (filename, oldText, newText) => {
+            const file = projectFiles.find((f) => f.name === filename);
+            if (!file) {
+                return { ok: false, error: `File "${filename}" does not exist. Use write_file to create it.` };
+            }
+            if (!oldText) {
+                return { ok: false, error: "old_text cannot be empty." };
+            }
+            const firstIdx = file.content.indexOf(oldText);
+            if (firstIdx === -1) {
+                return { ok: false, error: `old_text was not found verbatim in "${filename}". Call read_file first and retry.` };
+            }
+            if (file.content.indexOf(oldText, firstIdx + 1) !== -1) {
+                return { ok: false, error: `old_text matched multiple places in "${filename}". Provide a more specific snippet.` };
+            }
+            file.content = file.content.slice(0, firstIdx) + newText + file.content.slice(firstIdx + oldText.length);
+            file.status = "ready";
+            refreshWorkspaceAfterAgentEdit(filename);
+            return { ok: true };
+        },
+        deleteFile: (filename) => {
+            const idx = projectFiles.findIndex((f) => f.name === filename);
+            if (idx === -1) {
+                return { ok: false, error: `File "${filename}" does not exist.` };
+            }
+            projectFiles.splice(idx, 1);
+            refreshWorkspaceAfterAgentEdit();
+            return { ok: true };
+        },
+        createCheckpoint: (message) => {
+            const activeName = getActiveProjectName();
+            if (!activeName) return null;
+            const data = ensureProjectData(activeName);
+            const id = "cp-ai-" + Date.now();
+            const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            data.checkpoints = [
+                {
+                    id,
+                    message,
+                    time: nowTime,
+                    files: JSON.parse(JSON.stringify(projectFiles))
+                },
+                ...(data.checkpoints || [])
+            ].slice(0, 25);
+            saveProjectsStore();
+            renderGithubPopover();
+            return id;
+        },
+        restoreCheckpoint: (checkpointId) => {
+            const activeName = getActiveProjectName();
+            if (!activeName) return false;
+            const data = ensureProjectData(activeName);
+            const cp = (data.checkpoints || []).find((c) => c.id === checkpointId);
+            if (!cp || !cp.files) return false;
+
+            projectFiles.length = 0;
+            cp.files.forEach((f) => projectFiles.push({ ...f }));
+            refreshWorkspaceAfterAgentEdit();
+            showWorkspaceToast(`Restored: ${cp.message}`);
+            return true;
+        }
+    };
 }

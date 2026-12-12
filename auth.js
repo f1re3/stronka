@@ -152,6 +152,9 @@ export async function signOutUser() {
   localStorage.removeItem("homeProjects");
   localStorage.removeItem("aiHelperProjectsStore");
   localStorage.removeItem("projectName");
+  localStorage.removeItem("activeProject_HTML");
+  localStorage.removeItem("activeProject_APP");
+  sessionStorage.removeItem("ai_helper_gh_tokens");
 
   window.__AI_HELPER_USER__ = null;
 

@@ -4,6 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI Helper — minimal code and visual workspace for building, previewing, and shipping web, desktop, and mobile interfaces without boilerplate.">
+    <meta name="theme-color" content="#09090b">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="AI Helper — Build interfaces without the boilerplate">
+    <meta property="og:description" content="Interactive code and visual workspace with live previews, file management, and cloud sync.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2309090b'/%3E%3Cpath d='M8 5H4v14h4M16 5h4v14h-4' fill='none' stroke='%23fafafa' stroke-width='2.2' stroke-linecap='square'/%3E%3Crect x='10' y='10' width='4' height='4' fill='%23fafafa'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -49,20 +55,20 @@
                     </button>
 
                     <a href="./login.html" class="topbar-signin-btn" id="topbar-signin-btn">Sign In</a>
-                    <button type="button" class="user-avatar-btn" id="user-avatar-btn" title="Account" aria-label="Account" hidden>DS</button>
+                    <button type="button" class="user-avatar-btn" id="user-avatar-btn" title="Account" aria-label="Account" hidden>--</button>
                 </div>
             </div>
         </header>
 
-        <!-- SETTINGS POPOVER -->
+        <!-- ACCOUNT POPOVER -->
         <div id="settings-overlay">
             <div id="settings-modal">
-                <h2>Workspace Settings</h2>
+                <h2>Workspace Account</h2>
                 <div class="settings-user-card">
-                    <div class="settings-user-initials" id="settings-user-initials">DS</div>
+                    <div class="settings-user-initials" id="settings-user-initials">--</div>
                     <div class="settings-user-meta">
-                        <span class="settings-user-name" id="settings-user-name">Daniel Sobiech</span>
-                        <span class="settings-user-email" id="settings-user-email">workspace@aihelper.dev</span>
+                        <span class="settings-user-name" id="settings-user-name">Not signed in</span>
+                        <span class="settings-user-email" id="settings-user-email"></span>
                     </div>
                 </div>
                 <button type="button" id="Back-Btn">Sign Out</button>
@@ -177,7 +183,7 @@
                 <div class="projects-header">
                     <div class="projects-title-group">
                         <h3>Your Projects</h3>
-                        <span class="projects-count-label" id="home-projects-count">3 projects</span>
+                        <span class="projects-count-label" id="home-projects-count">Sign in to access</span>
                     </div>
                     <button type="button" id="new-project-btn" class="new-project-btn">
                         <span>+</span>
