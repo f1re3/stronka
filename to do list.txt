@@ -1,6 +1,3 @@
 zrobic app maker
 
-dodanie wiekszej ilosci jezykow
-
 przygotowac strone pod platnosci
-

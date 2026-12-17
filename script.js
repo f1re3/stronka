@@ -191,12 +191,31 @@ document.querySelectorAll(".send-btn").forEach((btn) => {
         const label = scope?.querySelector(".attached-name");
         if (label) label.textContent = "";
 
+        // Zapisz wiadomość użytkownika w historii aktywnego projektu
+        const fileLabel = attachedFile
+            ? `📎 ${attachedFile.name} (${(attachedFile.size / 1024).toFixed(1)} KB)`
+            : null;
+        window.AIHelperWorkspace?.appendChatEntry({
+            role: "user",
+            text,
+            fileLabel: attachedFile && !attachedFile.type.startsWith("image/") ? fileLabel : null,
+            hasImage: Boolean(attachedFile && attachedFile.type.startsWith("image/")),
+            hasSketch: Boolean(capturedSketchUrl)
+        });
+
+        // Zapisz wysłane zdjęcie jako realny plik w projekcie (zamiast robić z niego SVG)
+        let savedAssetName = null;
+        if (attachedFile && (attachedFile.type.startsWith("image/") || /\.svg$/i.test(attachedFile.name))) {
+            savedAssetName = await window.AIHelperWorkspace?.saveImageAsset?.(attachedFile);
+        }
+
         // Uruchom pętlę agenta AI
         if (window.AIHelperAgent) {
             window.AIHelperAgent.sendMessage({
                 text,
                 sketchDataUrl: capturedSketchUrl,
                 attachedFile,
+                savedAssetName,
                 messagesEl,
                 fromPanel: panel
             });
@@ -232,10 +251,171 @@ if (copyCodeBtn && aiCodeText) {
 }
 
 // ==========================================
+// LIGHTBOX — POWIĘKSZANIE ZDJĘĆ W CZACIE
+// ==========================================
+(function initChatImageLightbox() {
+    let lightbox = document.getElementById("chat-img-lightbox");
+    if (!lightbox) {
+        lightbox = document.createElement("div");
+        lightbox.id = "chat-img-lightbox";
+        lightbox.className = "img-lightbox";
+        lightbox.innerHTML = `
+            <button type="button" class="img-lightbox-close" aria-label="Close preview">×</button>
+            <img src="" alt="Full screen preview">
+        `;
+        document.body.appendChild(lightbox);
+    }
+
+    const lightboxImg = lightbox.querySelector("img");
+    const closeBtn = lightbox.querySelector(".img-lightbox-close");
+
+    const openLightbox = (src, alt = "Image preview") => {
+        if (!src) return;
+        lightboxImg.src = src;
+        lightboxImg.alt = alt;
+        lightbox.classList.add("is-open");
+    };
+
+    const closeLightbox = () => {
+        lightbox.classList.remove("is-open");
+        setTimeout(() => {
+            if (!lightbox.classList.contains("is-open")) lightboxImg.src = "";
+        }, 180);
+    };
+
+    // Kliknięcie dowolnego zdjęcia .msg-img w czacie
+    document.addEventListener("click", (e) => {
+        const img = e.target.closest(".chat-messages .msg-img");
+        if (img && img.src) {
+            openLightbox(img.src, img.alt);
+        }
+    });
+
+    // Zamykanie kliknięciem w tło, przycisk X lub klawisz Escape
+    lightbox.addEventListener("click", (e) => {
+        if (e.target === lightbox || e.target === closeBtn) {
+            closeLightbox();
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && lightbox.classList.contains("is-open")) {
+            closeLightbox();
+        }
+    });
+})();
+
+// ==========================================
 // 5. PLIKI PROJEKTU (SORTOWANIE + STATUSY + CODE/FILES)
 // ==========================================
 
 const projectFiles = [];
+
+function isDataUri(content) {
+    return typeof content === "string" && /^data:[^;]+;base64,/i.test(content);
+}
+
+function isImageDataUri(content) {
+    return typeof content === "string" && content.startsWith("data:image/");
+}
+
+function getFileExtension(filename) {
+    const base = String(filename || "").split("/").pop().toLowerCase();
+    if (!base) return "";
+    if (base === ".env" || base.startsWith(".env.")) return "env";
+    if (base.startsWith(".") && base.indexOf(".", 1) === -1) return base.slice(1);
+    const dot = base.lastIndexOf(".");
+    return dot > 0 ? base.slice(dot + 1) : "";
+}
+
+const WEB_FILE_MAP = {
+    // Markup i szablony
+    html: { lang: "html", badge: "HTML", kind: "text" },
+    htm: { lang: "html", badge: "HTML", kind: "text" },
+    xml: { lang: "html", badge: "XML", kind: "text" },
+    svg: { lang: "svg", badge: "SVG", kind: "svg" },
+    ejs: { lang: "html", badge: "EJS", kind: "text" },
+    hbs: { lang: "html", badge: "HBS", kind: "text" },
+    pug: { lang: "html", badge: "PUG", kind: "text" },
+    astro: { lang: "html", badge: "ASTRO", kind: "text" },
+
+    // Style
+    css: { lang: "css", badge: "CSS", kind: "text" },
+    scss: { lang: "scss", badge: "SCSS", kind: "text" },
+    sass: { lang: "scss", badge: "SASS", kind: "text" },
+    less: { lang: "scss", badge: "LESS", kind: "text" },
+
+    // JS / TS / Frameworki
+    js: { lang: "js", badge: "JS", kind: "text" },
+    mjs: { lang: "js", badge: "MJS", kind: "text" },
+    cjs: { lang: "js", badge: "CJS", kind: "text" },
+    jsx: { lang: "react", badge: "JSX", kind: "text" },
+    ts: { lang: "ts", badge: "TS", kind: "text" },
+    tsx: { lang: "react", badge: "TSX", kind: "text" },
+    vue: { lang: "vue", badge: "VUE", kind: "text" },
+    svelte: { lang: "svelte", badge: "SVELTE", kind: "text" },
+
+    // Backend i bazy
+    php: { lang: "php", badge: "PHP", kind: "text" },
+    py: { lang: "py", badge: "PY", kind: "text" },
+    sql: { lang: "sql", badge: "SQL", kind: "text" },
+    graphql: { lang: "json", badge: "GQL", kind: "text" },
+    gql: { lang: "json", badge: "GQL", kind: "text" },
+
+    // Dane, dokumentacja i konfiguracja
+    json: { lang: "json", badge: "JSON", kind: "text" },
+    webmanifest: { lang: "json", badge: "MANIFEST", kind: "text" },
+    map: { lang: "json", badge: "MAP", kind: "text" },
+    md: { lang: "md", badge: "MD", kind: "text" },
+    mdx: { lang: "md", badge: "MDX", kind: "text" },
+    yaml: { lang: "cfg", badge: "YAML", kind: "text" },
+    yml: { lang: "cfg", badge: "YML", kind: "text" },
+    toml: { lang: "cfg", badge: "TOML", kind: "text" },
+    ini: { lang: "cfg", badge: "INI", kind: "text" },
+    env: { lang: "cfg", badge: "ENV", kind: "text" },
+    htaccess: { lang: "cfg", badge: "HTACCESS", kind: "text" },
+    gitignore: { lang: "cfg", badge: "GIT", kind: "text" },
+    conf: { lang: "cfg", badge: "CONF", kind: "text" },
+    txt: { lang: "txt", badge: "TXT", kind: "text" },
+    csv: { lang: "txt", badge: "CSV", kind: "text" },
+
+    // Zdjęcia i ikony
+    png: { lang: "img", badge: "PNG", kind: "image" },
+    jpg: { lang: "img", badge: "JPG", kind: "image" },
+    jpeg: { lang: "img", badge: "JPG", kind: "image" },
+    webp: { lang: "img", badge: "WEBP", kind: "image" },
+    gif: { lang: "img", badge: "GIF", kind: "image" },
+    ico: { lang: "img", badge: "ICO", kind: "image" },
+    avif: { lang: "img", badge: "AVIF", kind: "image" },
+    bmp: { lang: "img", badge: "BMP", kind: "image" },
+
+    // Fonty
+    woff: { lang: "font", badge: "WOFF", kind: "binary" },
+    woff2: { lang: "font", badge: "WOFF2", kind: "binary" },
+    ttf: { lang: "font", badge: "TTF", kind: "binary" },
+    otf: { lang: "font", badge: "OTF", kind: "binary" },
+    eot: { lang: "font", badge: "EOT", kind: "binary" },
+
+    // Media i dokumenty
+    mp3: { lang: "media", badge: "MP3", kind: "binary" },
+    wav: { lang: "media", badge: "WAV", kind: "binary" },
+    ogg: { lang: "media", badge: "OGG", kind: "binary" },
+    mp4: { lang: "media", badge: "MP4", kind: "binary" },
+    webm: { lang: "media", badge: "WEBM", kind: "binary" },
+    pdf: { lang: "media", badge: "PDF", kind: "binary" }
+};
+
+function inferFileMeta(filename) {
+    const ext = getFileExtension(filename);
+    if (ext && WEB_FILE_MAP[ext]) {
+        return { ...WEB_FILE_MAP[ext] };
+    }
+    return {
+        lang: "txt",
+        badge: ext ? ext.toUpperCase().slice(0, 6) : "FILE",
+        kind: "text"
+    };
+}
 
 function createBlankProjectFiles(projectName = "New Project") {
     const safeTitle = escapeHtml(projectName);
@@ -270,7 +450,7 @@ function highlightCode(code, lang) {
         .replace(/</g, LT)
         .replace(/>/g, GT);
 
-    if (lang === "html") {
+    if (lang === "html" || lang === "svg" || lang === "vue" || lang === "svelte") {
         const htmlRegex = new RegExp(
             `(${LT}!--[\\s\\S]*?--${GT})|(${LT}\\/?[a-zA-Z0-9!-]+)|(\\/?${GT})|([a-zA-Z-]+)(=)(".*?")`,
             "g"
@@ -284,7 +464,7 @@ function highlightCode(code, lang) {
         });
     }
 
-    if (lang === "css") {
+    if (lang === "css" || lang === "scss") {
         return escaped.replace(
             /(\/\*[\s\S]*?\*\/)|([.#]?[a-zA-Z0-9_-]+(?::[a-zA-Z-]+)?)(\s*\{)|([a-z-]+)(\s*:\s*)([^;{}]+)(;)/g,
             (m, com, sel, brace, prop, colon, val, semi) => {
@@ -296,7 +476,7 @@ function highlightCode(code, lang) {
         );
     }
 
-    if (lang === "js") {
+    if (lang === "js" || lang === "ts" || lang === "react") {
         return escaped.replace(
             /(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"])*"|'(?:\\.|[^'])*')|\b(const|let|var|function|return|if|else|for|while|true|false|null)\b|\b([a-zA-Z_$][\w$]*)(?=\s*\()|\b(\d+(?:\.\d+)?)\b/g,
             (m, com, str, kw, fn, num) => {
@@ -473,7 +653,7 @@ function getSortedFiles() {
         } else if (currentSort.key === "type") {
             cmp = a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name);
         } else if (currentSort.key === "size") {
-            cmp = new Blob([a.content]).size - new Blob([b.content]).size;
+            cmp = getProjectFileBytes(a) - getProjectFileBytes(b);
         } else if (currentSort.key === "status") {
             cmp = (statusOrder[a.status] || 9) - (statusOrder[b.status] || 9);
         }
@@ -481,15 +661,82 @@ function getSortedFiles() {
     });
 }
 
+function getProjectFileBytes(file) {
+    if (isDataUri(file.content)) {
+        const b64 = file.content.split(",")[1] || "";
+        return Math.round((b64.length * 3) / 4);
+    }
+    return new Blob([file.content]).size;
+}
+
+function confirmDeleteFile(fileName, onConfirm) {
+    let overlay = document.getElementById("delete-file-overlay");
+    if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "delete-file-overlay";
+        overlay.className = "delete-modal-overlay";
+        overlay.innerHTML = `
+            <div class="delete-modal">
+                <h3>Delete File?</h3>
+                <p>Are you sure you want to delete <strong id="delete-file-modal-name"></strong> from this project?</p>
+                <div class="delete-modal-actions">
+                    <button type="button" id="delete-file-cancel-btn" class="delete-cancel-btn">Cancel</button>
+                    <button type="button" id="delete-file-confirm-btn" class="delete-confirm-btn">Delete</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+    }
+
+    const nameEl = overlay.querySelector("#delete-file-modal-name");
+    const cancelBtn = overlay.querySelector("#delete-file-cancel-btn");
+    const confirmBtn = overlay.querySelector("#delete-file-confirm-btn");
+
+    if (nameEl) nameEl.textContent = fileName;
+    overlay.classList.add("open");
+
+    const close = () => overlay.classList.remove("open");
+
+    cancelBtn.onclick = close;
+    overlay.onclick = (e) => {
+        if (e.target === overlay) close();
+    };
+    confirmBtn.onclick = () => {
+        close();
+        onConfirm();
+    };
+}
+
 function openCodeFile(fileName) {
     const file = projectFiles.find((f) => f.name === fileName);
     if (!file || !aiCodeText) return;
 
-    const highlighted = highlightCode(file.content, file.lang);
-    aiCodeText.innerHTML = highlighted
-        .split("\n")
-        .map((line) => `<span class="code-line">${line || " "}</span>`)
-        .join("\n");
+    if (isImageDataUri(file.content)) {
+        aiCodeText.innerHTML = `<div class="code-image-preview"><img src="${file.content}" alt="${escapeHtml(file.name)}"><span>${escapeHtml(file.name)}</span></div>`;
+    } else if (isDataUri(file.content)) {
+        const sizeKB = (getProjectFileBytes(file) / 1024).toFixed(1) + " KB";
+        const isAudio = file.content.startsWith("data:audio/");
+        const isVideo = file.content.startsWith("data:video/");
+        const mediaTag = isAudio
+            ? `<audio controls src="${file.content}"></audio>`
+            : isVideo
+            ? `<video controls src="${file.content}" style="max-width:100%;max-height:360px;border-radius:8px;"></video>`
+            : "";
+        aiCodeText.innerHTML = `
+            <div class="code-binary-preview">
+                <span class="file-badge ${escapeHtml(file.lang)}">${escapeHtml(file.badge || "FILE")}</span>
+                <strong>${escapeHtml(file.name)}</strong>
+                <span class="binary-meta">Binary asset • ${sizeKB}</span>
+                ${mediaTag}
+            </div>
+        `;
+    } else {
+        const highlighted = highlightCode(file.content, file.lang);
+        aiCodeText.innerHTML = highlighted
+            .split("\n")
+            .map((line) => `<span class="code-line">${line || " "}</span>`)
+            .join("\n");
+    }
 
     document.querySelectorAll(".code-tab").forEach((tab) => {
         tab.classList.toggle("active", tab.dataset.file === fileName);
@@ -497,11 +744,19 @@ function openCodeFile(fileName) {
 }
 
 function downloadSingleFile(filename, content) {
+    const downloadName = String(filename || "file").split("/").pop();
+    if (isDataUri(content)) {
+        const a = document.createElement("a");
+        a.href = content;
+        a.download = downloadName;
+        a.click();
+        return;
+    }
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = filename;
+    a.download = downloadName;
     a.click();
     URL.revokeObjectURL(url);
 }
@@ -530,18 +785,22 @@ function renderWorkspaceFiles() {
         if (visibleFiles.length === 0) {
             const empty = document.createElement("div");
             empty.className = "files-empty";
-            empty.textContent = "No files match the selected filters.";
+            empty.textContent =
+                projectFiles.length === 0
+                    ? "No files in this project yet."
+                    : "No files match the selected filters.";
             fileListContainer.appendChild(empty);
         } else {
             visibleFiles.forEach((file) => {
-                const sizeKB = (new Blob([file.content]).size / 1024).toFixed(1) + " KB";
+                const sizeKB = (getProjectFileBytes(file) / 1024).toFixed(1) + " KB";
+                const safeName = escapeHtml(file.name);
                 const row = document.createElement("div");
                 row.className = "file-row";
                 row.innerHTML = `
                     <div class="file-type">
-                        <span class="file-badge ${file.lang}">${file.badge}</span>
+                        <span class="file-badge ${escapeHtml(file.lang)}">${escapeHtml(file.badge)}</span>
                     </div>
-                    <span class="file-name" title="${file.name}">${file.name}</span>
+                    <span class="file-name" title="${safeName}">${safeName}</span>
                     <span class="file-size">${sizeKB}</span>
                     <div class="file-status">
                         <select class="status-select status-${file.status}" aria-label="File status">
@@ -551,8 +810,9 @@ function renderWorkspaceFiles() {
                         </select>
                     </div>
                     <div class="file-btns">
-                        <button class="file-action-btn view-file-btn">View</button>
-                        <button class="file-action-btn primary download-file-btn">Download</button>
+                        <button type="button" class="file-action-btn view-file-btn">View</button>
+                        <button type="button" class="file-action-btn primary download-file-btn">Download</button>
+                        <button type="button" class="file-action-btn danger delete-file-btn" title="Delete file" aria-label="Delete ${safeName}">Delete</button>
                     </div>
                 `;
 
@@ -572,6 +832,15 @@ function renderWorkspaceFiles() {
 
                 row.querySelector(".download-file-btn").addEventListener("click", () => {
                     downloadSingleFile(file.name, file.content);
+                });
+
+                row.querySelector(".delete-file-btn").addEventListener("click", () => {
+                    confirmDeleteFile(file.name, () => {
+                        const res = window.AIHelperWorkspace?.deleteFile(file.name);
+                        if (res?.ok) {
+                            window.AIHelperWorkspace?.showToast?.(`Deleted file: ${file.name}`);
+                        }
+                    });
                 });
 
                 fileListContainer.appendChild(row);
@@ -750,7 +1019,12 @@ if (downloadAllBtn) {
         const folder = zip.folder(folderName);
 
         projectFiles.forEach((file) => {
-            folder.file(file.name, file.content);
+            if (isDataUri(file.content)) {
+                const base64 = file.content.split(",")[1] || "";
+                folder.file(file.name, base64, { base64: true });
+            } else {
+                folder.file(file.name, file.content);
+            }
         });
 
         const blob = await zip.generateAsync({ type: "blob" });
@@ -1031,19 +1305,92 @@ async function captureVisualWithDrawing() {
 }
 
 let previewRuntimeErrors = [];
+let currentPreviewHtmlName = "index.html";
 
 window.addEventListener("message", (e) => {
+    if (liveFrame && e.source !== liveFrame.contentWindow) return;
+
     if (e.data?.type === "aihelper:preview-error" && e.data.message) {
         if (previewRuntimeErrors.length < 20) {
             previewRuntimeErrors.push(String(e.data.message));
         }
+    } else if (e.data?.type === "aihelper:preview-navigate" && e.data.page) {
+        const target = projectFiles.find(
+            (f) => f.lang === "html" && f.name.toLowerCase() === String(e.data.page).toLowerCase()
+        );
+        if (target && target.name !== currentPreviewHtmlName) {
+            renderLivePreview(target.name);
+        }
     }
 });
 
-function renderLivePreview() {
+function buildAssetDataUriMap() {
+    const map = new Map();
+    projectFiles.forEach((f) => {
+        const key = f.name.trim().replace(/^(\.\/|\/)+/, "").toLowerCase();
+        const baseName = key.split("/").pop();
+        let uri = null;
+
+        if (isDataUri(f.content)) {
+            uri = f.content;
+        } else if (f.name.toLowerCase().endsWith(".svg")) {
+            uri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(f.content).replace(/'/g, "%27");
+        }
+
+        if (uri) {
+            map.set(key, uri);
+            if (baseName && !map.has(baseName)) {
+                map.set(baseName, uri);
+            }
+        }
+    });
+    return map;
+}
+
+function resolveProjectAsset(rawPath, assetMap) {
+    if (!rawPath) return null;
+    const trimmed = rawPath.trim();
+    if (/^(https?:|data:|blob:|\/\/|#)/i.test(trimmed)) return null;
+    let normalized = trimmed.split("?")[0].split("#")[0];
+    try {
+        normalized = decodeURIComponent(normalized);
+    } catch {}
+    normalized = normalized.replace(/^(\.\/|\/)+/, "").toLowerCase();
+    return assetMap.get(normalized) || null;
+}
+
+function inlineProjectAssets(html, css) {
+    const assetMap = buildAssetDataUriMap();
+    if (assetMap.size === 0) return { html, css };
+
+    const patchedHtml = html
+        .replace(/\b(src|href|poster)\s*=\s*(["'])([^"']+)\2/gi, (match, attr, quote, path) => {
+            const uri = resolveProjectAsset(path, assetMap);
+            return uri ? `${attr}=${quote}${uri}${quote}` : match;
+        })
+        .replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (match, quote, path) => {
+            const uri = resolveProjectAsset(path, assetMap);
+            return uri ? `url(${quote}${uri}${quote})` : match;
+        });
+
+    const patchedCss = css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (match, quote, path) => {
+        const uri = resolveProjectAsset(path, assetMap);
+        return uri ? `url(${quote}${uri}${quote})` : match;
+    });
+
+    return { html: patchedHtml, css: patchedCss };
+}
+
+function renderLivePreview(targetHtmlName = null) {
     if (!liveFrame) return;
 
-    const htmlFile = projectFiles.find((f) => f.lang === "html")?.content || "";
+    const requested = typeof targetHtmlName === "string" ? targetHtmlName : null;
+    const htmlFileObj = requested
+        ? projectFiles.find((f) => f.name.toLowerCase() === requested.toLowerCase())
+        : (projectFiles.find((f) => f.name.toLowerCase() === "index.html") || projectFiles.find((f) => f.lang === "html"));
+
+    currentPreviewHtmlName = htmlFileObj?.name || "index.html";
+    const htmlFile = htmlFileObj?.content || "";
     const cssFiles = projectFiles
         .filter((f) => f.lang === "css")
         .map((f) => f.content)
@@ -1054,13 +1401,14 @@ function renderLivePreview() {
         .join("\n");
 
     const bodyMatch = htmlFile.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-    const bodyContent = bodyMatch ? bodyMatch[1] : htmlFile;
+    const rawBody = bodyMatch ? bodyMatch[1] : htmlFile;
+    const { html: bodyContent, css: inlinedCss } = inlineProjectAssets(rawBody, cssFiles);
 
     hasDrawing = false;
     drawHistory = [];
     previewRuntimeErrors = [];
 
-    const errorHookScript = `
+    const previewGuardScript = String.raw`
         (function() {
             function report(msg) {
                 try { window.parent.postMessage({ type: "aihelper:preview-error", message: String(msg) }, "*"); } catch (e) {}
@@ -1076,6 +1424,63 @@ function renderLivePreview() {
                 report("console.error: " + Array.from(arguments).join(" "));
                 return origErr.apply(console, arguments);
             };
+
+            // Blokuje ładowanie WSM.html wewnątrz podglądu po kliknięciu w logo lub linki
+            document.addEventListener("click", function(e) {
+                const link = e.target?.closest?.("a[href]");
+                if (!link) return;
+
+                const raw = (link.getAttribute("href") || "").trim();
+                if (/^(mailto:|tel:|javascript:|data:|blob:)/i.test(raw)) return;
+
+                if (!raw || raw === "#" || raw === "/" || raw === "./") {
+                    e.preventDefault();
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                    return;
+                }
+
+                if (raw.charAt(0) === "#") {
+                    e.preventDefault();
+                    let id = raw.slice(1);
+                    try { id = decodeURIComponent(id); } catch (err) {}
+                    const target = document.getElementById(id) || document.getElementsByName(id)[0];
+                    if (target) target.scrollIntoView({ behavior: "smooth" });
+                    return;
+                }
+
+                if (/^(https?:)?\/\//i.test(raw)) {
+                    e.preventDefault();
+                    window.open(raw, "_blank", "noopener,noreferrer");
+                    return;
+                }
+
+                e.preventDefault();
+                const pathPart = raw.split("?")[0].split("#")[0];
+                const hashPart = raw.includes("#") ? raw.split("#")[1] : "";
+                const clean = pathPart.replace(/^(\.\/|\/)+/, "");
+
+                if (!clean || clean.toLowerCase() === "index.html") {
+                    if (hashPart) {
+                        let id = hashPart;
+                        try { id = decodeURIComponent(id); } catch (err) {}
+                        const target = document.getElementById(id) || document.getElementsByName(id)[0];
+                        if (target) { target.scrollIntoView({ behavior: "smooth" }); return; }
+                    }
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+
+                try {
+                    window.parent.postMessage({ type: "aihelper:preview-navigate", page: clean || "index.html" }, "*");
+                } catch (err) {}
+            }, true);
+
+            // Blokuje przeładowywanie podglądu przy wysłaniu lokalnego formularza
+            document.addEventListener("submit", function(e) {
+                const action = (e.target?.getAttribute?.("action") || "").trim();
+                if (!action || action === "#" || !/^https?:/i.test(action)) {
+                    e.preventDefault();
+                }
+            }, true);
         })();
     `;
 
@@ -1084,8 +1489,8 @@ function renderLivePreview() {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <style>${cssFiles}</style>
-    <script>${errorHookScript}<` + `/script>
+    <style>${inlinedCss}</style>
+    <script>${previewGuardScript}<` + `/script>
 </head>
 <body>
     ${bodyContent}
@@ -1666,6 +2071,47 @@ if (workspaceTopbar) {
 
         renderProjectDropdownList();
         renderGithubPopover();
+        updateChatProjectGuard(name);
+
+        renderProjectChat(name);
+        window.AIHelperAgent?.syncHistoryFromWorkspace?.();
+    }
+
+    function updateChatProjectGuard(activeName) {
+        const codeMessages = document.getElementById("code-messages");
+        const inputs = [
+            document.getElementById("code-input"),
+            document.getElementById("visual-input")
+        ].filter(Boolean);
+        const sendBtns = document.querySelectorAll(".send-btn");
+
+        const existingNotice = codeMessages?.querySelector(".msg-no-project");
+
+        if (!activeName) {
+            inputs.forEach((inp) => {
+                inp.disabled = true;
+                inp.placeholder = "Create or select a project first to start chatting...";
+            });
+            sendBtns.forEach((btn) => (btn.disabled = true));
+
+            if (codeMessages && !existingNotice) {
+                const notice = document.createElement("div");
+                notice.className = "msg msg-no-project";
+                notice.innerHTML = `<strong>No project selected.</strong> Create a new project in the top-left menu before sending prompts so your files have somewhere to save.`;
+                codeMessages.prepend(notice);
+            }
+        } else {
+            inputs.forEach((inp) => {
+                inp.disabled = false;
+                inp.placeholder = inp.id === "visual-input"
+                    ? "Describe changes to the page..."
+                    : "Ask AI Helper or describe changes...";
+            });
+            if (!window.AIHelperAgent?.isBusy()) {
+                sendBtns.forEach((btn) => (btn.disabled = false));
+            }
+            if (existingNotice) existingNotice.remove();
+        }
     }
 
     // --- 1. LISTA PROJEKTÓW (LEWY DROPDOWN) ---
@@ -1828,17 +2274,13 @@ if (workspaceTopbar) {
             importFolderInput.click();
         });
 
-        const allowedExt = new Set(["html", "htm", "css", "scss", "js", "mjs", "jsx", "ts", "tsx", "json", "md", "txt", "svg", "xml", "py"]);
-
-        function detectFileMeta(filename) {
-            const ext = filename.split(".").pop().toLowerCase();
-            if (ext === "html" || ext === "htm") return { lang: "html", badge: "HTML" };
-            if (ext === "css" || ext === "scss") return { lang: "css", badge: "CSS" };
-            if (ext === "js" || ext === "mjs" || ext === "jsx") return { lang: "js", badge: "JS" };
-            if (ext === "ts" || ext === "tsx") return { lang: "js", badge: "TS" };
-            if (ext === "json") return { lang: "json", badge: "JSON" };
-            return { lang: "txt", badge: ext.toUpperCase().slice(0, 4) || "FILE" };
-        }
+        const readBinaryAsDataUrl = (file) =>
+            new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ""));
+                reader.onerror = () => reject(new Error("Could not read file."));
+                reader.readAsDataURL(file);
+            });
 
         importFolderInput.addEventListener("change", async () => {
             if (!getActiveProjectName()) {
@@ -1850,17 +2292,44 @@ if (workspaceTopbar) {
             if (files.length === 0) return;
 
             const imported = [];
+            let skippedTooLarge = 0;
+
             for (const file of files) {
-                const relPath = file.webkitRelativePath || file.name;
-                if (relPath.includes("node_modules/") || relPath.includes(".git/")) continue;
+                const rawRel = (file.webkitRelativePath || file.name).replace(/\\/g, "/");
+                if (rawRel.includes("node_modules/") || rawRel.includes(".git/")) continue;
 
-                const ext = file.name.split(".").pop().toLowerCase();
-                if (!allowedExt.has(ext) || file.size > 500 * 1024) continue;
+                const ext = getFileExtension(file.name);
+                const meta = WEB_FILE_MAP[ext];
+                if (!meta) continue;
 
-                const content = await file.text();
-                const meta = detectFileMeta(file.name);
+                // Zachowaj podfoldery (np. "assets/logo.png"), usuwając tylko nazwę głównego folderu
+                const parts = rawRel.split("/");
+                const cleanPath = parts.length > 1 ? parts.slice(1).join("/") : file.name;
+
+                let content = null;
+                if (meta.kind === "image") {
+                    if (file.size > 5 * 1024 * 1024) {
+                        skippedTooLarge++;
+                        continue;
+                    }
+                    content = await fileToOptimizedAsset(file);
+                } else if (meta.kind === "binary") {
+                    // Ochrona limitu 1 MB w Firestore dla fontów/mediów
+                    if (file.size > 350 * 1024) {
+                        skippedTooLarge++;
+                        continue;
+                    }
+                    content = await readBinaryAsDataUrl(file);
+                } else {
+                    if (file.size > 500 * 1024) {
+                        skippedTooLarge++;
+                        continue;
+                    }
+                    content = await file.text();
+                }
+
                 imported.push({
-                    name: file.name,
+                    name: cleanPath,
                     lang: meta.lang,
                     badge: meta.badge,
                     status: "ready",
@@ -1869,7 +2338,11 @@ if (workspaceTopbar) {
             }
 
             if (imported.length === 0) {
-                showWorkspaceToast("No supported code files found in this folder.");
+                showWorkspaceToast(
+                    skippedTooLarge > 0
+                        ? "Files skipped (too large for cloud sync)."
+                        : "No supported web files found in this folder."
+                );
                 return;
             }
 
@@ -1878,7 +2351,9 @@ if (workspaceTopbar) {
                 imported.forEach((f) => projectFiles.push(f));
             } else {
                 imported.forEach((newFile) => {
-                    const idx = projectFiles.findIndex((f) => f.name === newFile.name);
+                    const idx = projectFiles.findIndex(
+                        (f) => f.name.toLowerCase() === newFile.name.toLowerCase()
+                    );
                     if (idx !== -1) {
                         projectFiles[idx] = newFile;
                     } else {
@@ -1894,7 +2369,10 @@ if (workspaceTopbar) {
             closeAllPopovers();
 
             const modeLabel = importMode === "replace" ? "Loaded" : "Added";
-            showWorkspaceToast(`${modeLabel} ${imported.length} ${imported.length === 1 ? "file" : "files"} from folder.`);
+            const extra = skippedTooLarge > 0 ? ` (${skippedTooLarge} skipped: too large)` : "";
+            showWorkspaceToast(
+                `${modeLabel} ${imported.length} ${imported.length === 1 ? "file" : "files"} from folder${extra}.`
+            );
         });
     }
 
@@ -2068,7 +2546,9 @@ if (workspaceTopbar) {
                 sha = existing.sha;
             }
 
-            const base64Content = utf8ToBase64(file.content);
+            const base64Content = isDataUri(file.content)
+                ? (file.content.split(",")[1] || "")
+                : utf8ToBase64(file.content);
             const putRes = await fetch(url, {
                 method: "PUT",
                 headers,
@@ -2161,26 +2641,72 @@ if (workspaceTopbar) {
     let activePreviewBlobUrl = null;
 
     function buildCombinedPreviewHtml() {
-        const htmlFile = projectFiles.find((f) => f.lang === "html")?.content || "";
+        const htmlFileObj =
+            projectFiles.find((f) => f.name.toLowerCase() === "index.html") ||
+            projectFiles.find((f) => f.lang === "html");
+        const htmlFile = htmlFileObj?.content || "";
         const cssFiles = projectFiles.filter((f) => f.lang === "css").map((f) => f.content).join("\n");
         const jsFiles = projectFiles.filter((f) => f.lang === "js").map((f) => f.content).join("\n");
 
         const bodyMatch = htmlFile.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-        const bodyContent = bodyMatch ? bodyMatch[1] : htmlFile;
+        const rawBody = bodyMatch ? bodyMatch[1] : htmlFile;
+        const { html: bodyContent, css: inlinedCss } = inlineProjectAssets(rawBody, cssFiles);
+
+        const navGuardScript = String.raw`
+            (function() {
+                document.addEventListener("click", function(e) {
+                    const link = e.target?.closest?.("a[href]");
+                    if (!link) return;
+
+                    const raw = (link.getAttribute("href") || "").trim();
+                    if (/^(mailto:|tel:|javascript:|data:|blob:|https?:|\/\/)/i.test(raw)) return;
+
+                    if (!raw || raw === "#" || raw === "/" || raw === "./") {
+                        e.preventDefault();
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        return;
+                    }
+
+                    if (raw.charAt(0) === "#") {
+                        e.preventDefault();
+                        let id = raw.slice(1);
+                        try { id = decodeURIComponent(id); } catch (err) {}
+                        const target = document.getElementById(id) || document.getElementsByName(id)[0];
+                        if (target) target.scrollIntoView({ behavior: "smooth" });
+                        return;
+                    }
+
+                    e.preventDefault();
+                    const pathPart = raw.split("?")[0].split("#")[0];
+                    const clean = pathPart.replace(/^(\.\/|\/)+/, "").toLowerCase();
+                    if (!clean || clean === "index.html") {
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                }, true);
+
+                document.addEventListener("submit", function(e) {
+                    const action = (e.target?.getAttribute?.("action") || "").trim();
+                    if (!action || action === "#" || !/^https?:/i.test(action)) {
+                        e.preventDefault();
+                    }
+                }, true);
+            })();
+        `;
 
         return `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${getActiveProjectName()} — Localhost Preview</title>
-    <style>${cssFiles}</style>
-</head>
-<body>
-    ${bodyContent}
-    <script>${jsFiles}<` + `/script>
-</body>
-</html>`;
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>${escapeHtml(getActiveProjectName() || "Project")} — Localhost Preview</title>
+                <style>${inlinedCss}</style>
+                <script>${navGuardScript}<` + `/script>
+            </head>
+            <body>
+                ${bodyContent}
+                <script>${jsFiles}<` + `/script>
+            </body>
+            </html>`;
     }
 
     function updateLocalhostUI() {
@@ -2221,7 +2747,14 @@ if (workspaceTopbar) {
     }
 
     // Startowa synchronizacja projektu po wejściu do WSM.html
-    applyProjectToWorkspace(getActiveProjectName());
+    let initialProject = getActiveProjectName();
+if (!initialProject) {
+    const defaultName = "new project";
+    ensureProjectData(defaultName);
+    localStorage.setItem("aihelper_active_project", defaultName);
+    initialProject = defaultName;
+}
+applyProjectToWorkspace(initialProject);
     updateLocalhostUI();
 
     window.addEventListener("aihelper:cloud-sync", (e) => {
@@ -2244,16 +2777,6 @@ if (workspaceTopbar) {
     });
 
     // --- 5. MOSTEK WORKSPACE DLA AGENTA AI ---
-    function inferFileMeta(filename) {
-        const ext = filename.split(".").pop().toLowerCase();
-        if (ext === "html" || ext === "htm") return { lang: "html", badge: "HTML" };
-        if (ext === "css" || ext === "scss") return { lang: "css", badge: "CSS" };
-        if (ext === "js" || ext === "mjs" || ext === "jsx") return { lang: "js", badge: "JS" };
-        if (ext === "ts" || ext === "tsx") return { lang: "js", badge: "TS" };
-        if (ext === "json") return { lang: "json", badge: "JSON" };
-        return { lang: "txt", badge: ext.toUpperCase().slice(0, 4) || "FILE" };
-    }
-
     function refreshWorkspaceAfterAgentEdit(focusFilename) {
         syncCurrentProjectFilesToStore();
         renderWorkspaceFiles();
@@ -2265,6 +2788,189 @@ if (workspaceTopbar) {
             aiCodeText.innerHTML = "";
         }
         renderLivePreview();
+    }
+
+    function escapeChatHtml(str) {
+        return String(str ?? "")
+            .replace(/&/g, "&" + "amp;")
+            .replace(/</g, "&" + "lt;")
+            .replace(/>/g, "&" + "gt;")
+            .replace(/"/g, "&" + "quot;")
+            .replace(/'/g, "&" + "#39;");
+    }
+
+    function formatSavedReply(raw) {
+        return escapeChatHtml(raw.trim())
+            .replace(/`([^`]+)`/g, '<code class="agent-inline-code">$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/\n/g, "<br>");
+    }
+
+    function renderProjectChat(activeName) {
+        const messagesEl = document.getElementById("code-messages");
+        if (!messagesEl) return;
+
+        messagesEl.innerHTML = "";
+
+        if (!activeName) return;
+
+        const data = ensureProjectData(activeName);
+        if (!Array.isArray(data.chat)) data.chat = [];
+
+        // Domyślna wiadomość powitalna na górze czatu
+        const welcome = document.createElement("div");
+        welcome.className = "msg msg-ai";
+        welcome.textContent = "Project workspace ready. Describe what you want to build and I'll generate the code and add any new files you need.";
+        messagesEl.appendChild(welcome);
+
+        data.chat.forEach((entry) => {
+            if (entry.role === "user") {
+                const msg = document.createElement("div");
+                msg.className = "msg msg-user";
+
+                if (entry.hasSketch) {
+                    const chip = document.createElement("div");
+                    chip.className = "msg-file-chip";
+                    chip.textContent = "🎨 Visual Sketch (saved in previous session)";
+                    msg.appendChild(chip);
+                }
+                if (entry.hasImage) {
+                    const chip = document.createElement("div");
+                    chip.className = "msg-file-chip";
+                    chip.textContent = "🖼️ Image attachment";
+                    msg.appendChild(chip);
+                }
+                if (entry.fileLabel) {
+                    const chip = document.createElement("div");
+                    chip.className = "msg-file-chip";
+                    chip.textContent = entry.fileLabel;
+                    msg.appendChild(chip);
+                }
+                if (entry.text) {
+                    const textEl = document.createElement("div");
+                    textEl.textContent = entry.text;
+                    msg.appendChild(textEl);
+                }
+
+                messagesEl.appendChild(msg);
+            } else if (entry.role === "assistant") {
+                const msg = document.createElement("div");
+                msg.className = "msg msg-ai msg-agent";
+
+                if (Array.isArray(entry.steps) && entry.steps.length > 0) {
+                    const stepsWrap = document.createElement("div");
+                    stepsWrap.className = "agent-steps";
+                    entry.steps.forEach((s) => {
+                        const step = document.createElement("div");
+                        step.className = `agent-step is-${s.state || "done"}`;
+                        step.innerHTML = `<span class="step-dot"></span><span class="step-text">${escapeChatHtml(s.label)}</span>`;
+                        stepsWrap.appendChild(step);
+                    });
+                    msg.appendChild(stepsWrap);
+                }
+
+                const replyEl = document.createElement("div");
+                replyEl.className = entry.isError ? "agent-reply agent-error" : "agent-reply";
+                replyEl.innerHTML = entry.isError
+                    ? escapeChatHtml(entry.text || "Error")
+                    : formatSavedReply(entry.text || "Done.");
+                msg.appendChild(replyEl);
+
+                if (entry.checkpointId && Array.isArray(entry.modifiedFiles) && entry.modifiedFiles.length > 0) {
+                    const footerEl = document.createElement("div");
+                    footerEl.className = "agent-footer";
+
+                    const summary = document.createElement("span");
+                    summary.className = "agent-files-summary";
+                    summary.textContent = `Updated: ${entry.modifiedFiles.join(", ")}`;
+
+                    const undoBtn = document.createElement("button");
+                    undoBtn.type = "button";
+                    undoBtn.className = "agent-undo-btn";
+                    undoBtn.textContent = "Undo changes";
+                    undoBtn.addEventListener("click", () => {
+                        const ok = window.AIHelperWorkspace?.restoreCheckpoint(entry.checkpointId);
+                        if (ok) {
+                            undoBtn.disabled = true;
+                            undoBtn.textContent = "Restored";
+                        }
+                    });
+
+                    footerEl.appendChild(summary);
+                    footerEl.appendChild(undoBtn);
+                    msg.appendChild(footerEl);
+                }
+
+                messagesEl.appendChild(msg);
+            }
+        });
+
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function fileToOptimizedAsset(file) {
+        const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+        if (isSvg) return await file.text();
+
+        const readAsDataUrl = (f) =>
+            new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ""));
+                reader.onerror = () => reject(new Error("Could not read image."));
+                reader.readAsDataURL(f);
+            });
+
+        if (file.type === "image/gif" || file.type === "image/x-icon" || /\.(gif|ico)$/i.test(file.name)) {
+            return await readAsDataUrl(file);
+        }
+
+        const rawDataUrl = await readAsDataUrl(file);
+        if (rawDataUrl.length < 160000) return rawDataUrl;
+
+        return await new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                const maxDim = 800;
+                const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                const outMime = file.type === "image/jpeg" ? "image/jpeg" : "image/png";
+                let compressed = canvas.toDataURL(outMime, 0.85);
+                if (outMime === "image/png" && compressed.length > 280000) {
+                    const scale2 = Math.min(1, 512 / Math.max(img.width, img.height));
+                    canvas.width = Math.max(1, Math.round(img.width * scale2));
+                    canvas.height = Math.max(1, Math.round(img.height * scale2));
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    compressed = canvas.toDataURL("image/png");
+                }
+                resolve(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+            };
+            img.onerror = () => resolve(rawDataUrl);
+            img.src = rawDataUrl;
+        });
+    }
+
+    function getUniqueAssetFilename(rawName) {
+        const safe = (rawName || "image.png")
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+        const dotIdx = safe.lastIndexOf(".");
+        const base = dotIdx > 0 ? safe.slice(0, dotIdx) : safe;
+        const ext = dotIdx > 0 ? safe.slice(dotIdx) : ".png";
+
+        let candidate = `${base}${ext}`;
+        let counter = 2;
+        while (projectFiles.some((f) => f.name.toLowerCase() === candidate.toLowerCase())) {
+            candidate = `${base}-${counter}${ext}`;
+            counter++;
+        }
+        return candidate;
     }
 
     window.AIHelperWorkspace = {
@@ -2280,7 +2986,32 @@ if (workspaceTopbar) {
             })),
         readFile: (filename) => {
             const found = projectFiles.find((f) => f.name === filename);
-            return found ? found.content : null;
+            if (!found) return null;
+            if (isDataUri(found.content)) {
+                return `[Binary asset "${found.name}" — reference it directly by path "${found.name}". Do not recreate or edit it as text.]`;
+            }
+            return found.content;
+        },
+        saveImageAsset: async (file) => {
+            if (!getActiveProjectName() || !file) return null;
+            try {
+                const content = await fileToOptimizedAsset(file);
+                const name = getUniqueAssetFilename(file.name);
+                const meta = inferFileMeta(name);
+                projectFiles.push({
+                    name,
+                    lang: meta.lang,
+                    badge: meta.badge,
+                    status: "ready",
+                    content
+                });
+                syncCurrentProjectFilesToStore();
+                renderWorkspaceFiles();
+                return name;
+            } catch (err) {
+                console.error("Failed to save image asset:", err);
+                return null;
+            }
         },
         writeFile: (filename, content) => {
             if (!filename || /[\\<>:"|?*]/.test(filename)) {
@@ -2309,6 +3040,9 @@ if (workspaceTopbar) {
             const file = projectFiles.find((f) => f.name === filename);
             if (!file) {
                 return { ok: false, error: `File "${filename}" does not exist. Use write_file to create it.` };
+            }
+            if (isDataUri(file.content)) {
+                return { ok: false, error: `"${filename}" is a binary asset and cannot be edited as text.` };
             }
             if (!oldText) {
                 return { ok: false, error: "old_text cannot be empty." };
@@ -2365,6 +3099,27 @@ if (workspaceTopbar) {
             refreshWorkspaceAfterAgentEdit();
             showWorkspaceToast(`Restored: ${cp.message}`);
             return true;
+        },
+        getChatHistory: () => {
+            const activeName = getActiveProjectName();
+            if (!activeName) return [];
+            const data = ensureProjectData(activeName);
+            return Array.isArray(data.chat) ? data.chat : [];
+        },
+        appendChatEntry: (entry) => {
+            const activeName = getActiveProjectName();
+            if (!activeName) return;
+            const data = ensureProjectData(activeName);
+            if (!Array.isArray(data.chat)) data.chat = [];
+            data.chat.push({
+                id: "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                timestamp: Date.now(),
+                ...entry
+            });
+            if (data.chat.length > 80) {
+                data.chat = data.chat.slice(-80);
+            }
+            saveProjectsStore();
         }
     };
 }

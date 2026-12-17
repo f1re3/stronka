@@ -22,7 +22,8 @@ Rules:
 - Build clean, responsive, modern interfaces with solid contrast and polish—avoid generic filler text or broken layouts.
 - After making JavaScript changes, call get_preview_errors to verify the Live Preview has no runtime errors and fix any issues automatically.
 - If the user attaches a "Visual Sketch" image, treat drawn annotations/marks on the screenshot as direct visual instructions for layout or style edits.
-- Respond concisely in the same language the user wrote in, summarizing what you created or changed.`;
+- Respond concisely in the same language the user wrote in, summarizing what you created or changed.
+- NEVER recreate, trace, or approximate a user-uploaded image or logo as an SVG file unless explicitly asked to draw a vector icon. When the prompt says an attached image was saved in the project (e.g. "logo.png"), reference it directly using <img src="logo.png" alt="..."> or CSS url("logo.png").`;
 
 const AGENT_TOOLS = [
   {
@@ -352,7 +353,7 @@ async function executeToolCall(block, ws, ui, turnState) {
   return { isError: true, content: `Unknown tool: ${name}` };
 }
 
-async function sendMessage({ text = "", sketchDataUrl = null, attachedFile = null, messagesEl, fromPanel = "code" }) {
+async function sendMessage({ text = "", sketchDataUrl = null, attachedFile = null, savedAssetName = null, messagesEl, fromPanel = "code" }) {
   if (isRunning) return;
 
   const ws = window.AIHelperWorkspace;
@@ -374,10 +375,7 @@ async function sendMessage({ text = "", sketchDataUrl = null, attachedFile = nul
   }
 
   const projectName = ws.getActiveProjectName();
-  if (activeHistoryProject !== projectName) {
-    activeHistoryProject = projectName;
-    conversationHistory = [];
-  }
+  if (activeHistoryProject !== projectName) { syncHistoryFromWorkspace(); }
 
   isRunning = true;
   setSendButtonsDisabled(true);
@@ -432,9 +430,13 @@ async function sendMessage({ text = "", sketchDataUrl = null, attachedFile = nul
       .map((f) => f.name)
       .join(", ");
 
+    const assetNote = savedAssetName
+      ? `\n[Attached image was saved directly to the project files as "${savedAssetName}". Use <img src="${savedAssetName}" alt="..."> (or CSS url("${savedAssetName}")) directly — do NOT convert it into SVG.]`
+      : "";
+
     userBlocks.push({
       type: "text",
-      text: `${text || "Apply the changes shown in the attachment."}\n\n[Active project: "${projectName}" | Files: ${fileSummary || "none"}]`
+      text: `${text || "Apply the changes shown in the attachment."}${assetNote}\n\n[Active project: "${projectName}" | Files: ${fileSummary || "none"}]`
     });
 
     conversationHistory.push({ role: "user", content: userBlocks });
@@ -442,7 +444,8 @@ async function sendMessage({ text = "", sketchDataUrl = null, attachedFile = nul
     const turnState = {
       promptLabel: text || "Visual edit",
       checkpointId: null,
-      modifiedFiles: new Set()
+      modifiedFiles: new Set(),
+      steps: []
     };
 
     let finalReplyText = "";
@@ -509,9 +512,24 @@ async function sendMessage({ text = "", sketchDataUrl = null, attachedFile = nul
         ? "Changes applied."
         : `No files were modified (stop_reason: ${lastStopReason || "unknown"}). Check DevTools console (F12) for details.`;
 
-    ui.finish(finalReplyText || fallbackReply, {
+    const finalText = finalReplyText || fallbackReply;
+    ui.finish(finalText, {
       checkpointId: turnState.checkpointId,
       modifiedFiles: modifiedList
+    });
+
+    // Zapisz odpowiedź AI i kroki w historii projektu (synchronizuje się z Firestore)
+    const savedSteps = Array.from(targetMessages.lastElementChild?.querySelectorAll(".agent-step") || []).map((el) => ({
+      label: el.querySelector(".step-text")?.textContent || "",
+      state: el.classList.contains("is-error") ? "error" : "done"
+    }));
+
+    ws.appendChatEntry({
+      role: "assistant",
+      text: finalText,
+      steps: savedSteps,
+      modifiedFiles: modifiedList,
+      checkpointId: turnState.checkpointId
     });
 
     if (fromPanel === "visual" && modifiedList.length > 0) {
@@ -527,8 +545,25 @@ async function sendMessage({ text = "", sketchDataUrl = null, attachedFile = nul
   }
 }
 
+function syncHistoryFromWorkspace() {
+  const ws = window.AIHelperWorkspace;
+  const projectName = ws?.getActiveProjectName?.();
+  activeHistoryProject = projectName || null;
+
+  const saved = ws?.getChatHistory?.() || [];
+  // Odtwórz ostatnie wiadomości tekstowe, żeby Claude pamiętał kontekst z poprzedniej sesji
+  conversationHistory = saved
+    .filter((m) => (m.role === "user" || m.role === "assistant") && !m.isError && m.text)
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map((m) => ({
+      role: m.role,
+      content: m.text
+    }));
+}
+
 window.AIHelperAgent = {
   sendMessage,
+  syncHistoryFromWorkspace,
   isBusy: () => isRunning,
   resetHistory: () => {
     conversationHistory = [];

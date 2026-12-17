@@ -2165,3 +2165,202 @@ body.light-mode .lh-url-box {
     opacity: 0.45;
     pointer-events: none;
 }
+
+/* ==========================================
+   IMAGE LIGHTBOX (FULLSCREEN PREVIEW)
+   ========================================== */
+.msg-img {
+    cursor: zoom-in;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.msg-img:hover {
+    opacity: 0.92;
+}
+
+.img-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.88);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    cursor: zoom-out;
+}
+
+.img-lightbox.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.img-lightbox img {
+    max-width: 94vw;
+    max-height: 92vh;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    cursor: default;
+}
+
+.img-lightbox-close {
+    position: fixed;
+    top: 18px;
+    right: 22px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(20, 20, 24, 0.85);
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.img-lightbox-close:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+/* ==========================================
+   NO-PROJECT CHAT GUARD
+   ========================================== */
+.msg-no-project {
+    align-self: stretch;
+    max-width: 100%;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: var(--text-primary, #fafafa);
+    font-size: 13px;
+}
+
+.msg-no-project strong {
+    color: #fbbf24;
+}
+
+.file-badge.img {
+    background: rgba(168, 85, 247, 0.16);
+    color: #d8b4fe;
+}
+
+.code-image-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 32px;
+    font-family: Inter, system-ui, sans-serif;
+    color: var(--text-muted, #a1a1aa);
+}
+
+.code-image-preview img {
+    max-width: 100%;
+    max-height: 420px;
+    border-radius: 8px;
+    background: repeating-conic-gradient(#1f1f26 0% 25%, #16161b 0% 50%) 50% / 16px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================
+   DELETE FILE BUTTON + BINARY PREVIEW + BADGES
+   ========================================== */
+.file-action-btn.danger {
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.08);
+}
+
+.file-action-btn.danger:hover {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(239, 68, 68, 0.6);
+    color: #fecaca;
+}
+
+.code-binary-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 40px 24px;
+    font-family: Inter, system-ui, sans-serif;
+    color: var(--text-primary, #fafafa);
+    text-align: center;
+}
+
+.code-binary-preview .binary-meta {
+    font-size: 13px;
+    color: var(--text-muted, #a1a1aa);
+}
+
+/* Kolory badge'y dla nowych rozszerzeń */
+.file-badge.ts {
+    background: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+}
+
+.file-badge.react {
+    background: rgba(6, 182, 212, 0.16);
+    color: #67e8f9;
+}
+
+.file-badge.scss {
+    background: rgba(236, 72, 153, 0.16);
+    color: #f9a8d4;
+}
+
+.file-badge.svg {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+}
+
+.file-badge.vue {
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+}
+
+.file-badge.svelte {
+    background: rgba(249, 115, 22, 0.16);
+    color: #fdba74;
+}
+
+.file-badge.php {
+    background: rgba(129, 140, 248, 0.18);
+    color: #c7d2fe;
+}
+
+.file-badge.py {
+    background: rgba(234, 179, 8, 0.16);
+    color: #fde047;
+}
+
+.file-badge.sql {
+    background: rgba(20, 184, 166, 0.16);
+    color: #5eead4;
+}
+
+.file-badge.md,
+.file-badge.cfg {
+    background: rgba(148, 163, 184, 0.16);
+    color: #cbd5e1;
+}
+
+.file-badge.font {
+    background: rgba(244, 63, 94, 0.16);
+    color: #fda4af;
+}
+
+.file-badge.media {
+    background: rgba(139, 92, 246, 0.18);
+    color: #ddd6fe;
+}
