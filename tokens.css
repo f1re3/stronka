@@ -20,8 +20,8 @@
   /* Text */
   --text-primary: #fafafa;
   --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  --text-dim: #52525b;
+  --text-muted: #8b8b94;
+  --text-dim: #71717a;
 
   /* Primary Button */
   --btn-primary-bg: #fafafa;
@@ -60,9 +60,20 @@
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Custom Scrollbars (Dark Mode) */
+  --scroll-track: transparent;
+  --scroll-track-page: transparent;
+  --scroll-track-hover: rgba(255, 255, 255, 0.03);
+  --scroll-thumb: rgba(161, 161, 170, 0.28);
+  --scroll-thumb-subtle: rgba(161, 161, 170, 0.18);
+  --scroll-thumb-hover: rgba(161, 161, 170, 0.52);
+  --scroll-thumb-active: rgba(245, 158, 11, 0.82);
 }
 
-/* Clean Matte Light Mode */
+/* Clean Matte Light Mode (applied to both <html> and <body>) */
+html.light-mode,
+:root:has(body.light-mode),
 body.light-mode {
   --bg-obsidian: #f7f7f8;
   --bg-surface: #ffffff;
@@ -76,25 +87,55 @@ body.light-mode {
 
   --text-primary: #09090b;
   --text-secondary: #52525b;
-  --text-muted: #71717a;
-  --text-dim: #a1a1aa;
+  --text-muted: #63636b;
+  --text-dim: #71717a;
 
   --btn-primary-bg: #09090b;
   --btn-primary-hover: #27272a;
   --btn-primary-text: #fafafa;
 
-  --accent-amber: #d97706;
+  --accent-amber: #b45309;
   --accent-amber-soft: rgba(217, 119, 6, 0.1);
   --accent-amber-border: rgba(217, 119, 6, 0.45);
 
+  --status-green: #15803d;
+  --status-amber: #b45309;
+  --status-red: #dc2626;
+
   --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.08);
   --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.12);
+
+  /* Custom Scrollbars (Light Mode — crisp readable contrast) */
+  --scroll-track: rgba(9, 9, 11, 0.025);
+  --scroll-track-page: rgba(9, 9, 11, 0.04);
+  --scroll-track-hover: rgba(9, 9, 11, 0.065);
+  --scroll-thumb: rgba(63, 63, 70, 0.44);
+  --scroll-thumb-subtle: rgba(63, 63, 70, 0.34);
+  --scroll-thumb-hover: rgba(24, 24, 27, 0.68);
+  --scroll-thumb-active: rgba(217, 119, 6, 0.9);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 html {
@@ -110,4 +151,77 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* =========================================================
+   SHARED CUSTOM SCROLLBARS (DARK & LIGHT MODE)
+   ========================================================= */
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+body *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html::-webkit-scrollbar-track {
+  background: var(--scroll-track-page);
+}
+
+body::-webkit-scrollbar-track,
+body *::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border-radius: 999px;
+}
+
+html::-webkit-scrollbar-track:hover,
+body::-webkit-scrollbar-track:hover,
+body *::-webkit-scrollbar-track:hover {
+  background: var(--scroll-track-hover);
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+body *::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+body *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-hover);
+}
+
+html::-webkit-scrollbar-thumb:active,
+body::-webkit-scrollbar-thumb:active,
+body *::-webkit-scrollbar-thumb:active {
+  background-color: var(--scroll-thumb-active);
+}
+
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner,
+body *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-button,
+body::-webkit-scrollbar-button,
+body *::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  body,
+  body * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  }
 }

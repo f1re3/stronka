@@ -88,6 +88,22 @@ body.auth-body {
   border-bottom: 1px solid #1c1c22;
 }
 
+.wireframe-win-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wireframe-win-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.wireframe-win-dots span:nth-child(1) { background: #ef4444; opacity: 0.72; }
+.wireframe-win-dots span:nth-child(2) { background: #f59e0b; opacity: 0.72; }
+.wireframe-win-dots span:nth-child(3) { background: #22c55e; opacity: 0.72; }
+
 .wireframe-pill {
   width: 56px;
   height: 14px;
@@ -147,10 +163,8 @@ body.auth-body {
 .welcome-bg-grid {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
-  background-size: 38px 38px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 
 .welcome-bg-vignette {
@@ -199,18 +213,24 @@ body.auth-body {
 }
 
 .welcome-back-home {
-  font-size: 12.5px;
+  height: 30px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
-  padding: 6px 11px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   background: var(--bg-surface);
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .welcome-back-home:hover {
   color: var(--text-primary);
+  background: var(--bg-surface-hover);
   border-color: var(--border-strong);
 }
 
@@ -249,13 +269,13 @@ body.auth-body {
   position: relative;
   z-index: 3;
   width: 100%;
-  max-width: 416px;
-  margin: 0 16px;
-  padding: 32px 30px 26px;
+  max-width: 412px;
+  margin: 0;
+  padding: 30px 28px 24px;
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-md);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -276,20 +296,22 @@ body.auth-body {
 .welcome-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
+  gap: 7px;
+  height: 24px;
+  padding: 0 10px;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.25);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
+  font-weight: 500;
   letter-spacing: 0.04em;
-  color: #d4d4d8;
-  margin-bottom: 22px;
+  color: var(--status-green);
+  margin-bottom: 20px;
 }
 
 .welcome-status-pill .sep {
-  color: var(--text-dim);
+  color: rgba(34, 197, 94, 0.45);
 }
 
 .welcome-status-dot {
@@ -381,16 +403,15 @@ body.auth-body {
 
 .welcome-input {
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
+  height: 38px;
+  padding: 0 11px;
   background: var(--bg-input);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 13.5px;
-  outline: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  font-size: 13px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .welcome-input::placeholder {
@@ -402,8 +423,13 @@ body.auth-body {
 }
 
 .welcome-input:focus {
-  border-color: #71717a;
-  background: #09090b;
+  border-color: var(--border-strong);
+  background: var(--bg-obsidian);
+}
+
+.welcome-input:focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 2px;
 }
 
 .welcome-input.is-invalid {
@@ -500,7 +526,7 @@ body.auth-body {
 
 .welcome-submit-btn {
   width: 100%;
-  height: 40px;
+  height: 38px;
   margin-top: 4px;
   display: inline-flex;
   align-items: center;
@@ -509,12 +535,12 @@ body.auth-body {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
   border: 1px solid var(--btn-primary-bg);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-family: var(--font-sans);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  transition: background-color 0.14s ease, transform 0.12s ease;
 }
 
 .welcome-submit-btn:hover {
@@ -575,20 +601,20 @@ body.auth-body {
 }
 
 .welcome-oauth-btn {
-  height: 38px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   background: var(--bg-surface-2);
-  color: #e4e4e7;
+  color: var(--text-primary);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .welcome-oauth-btn:hover {
@@ -610,7 +636,7 @@ body.auth-body {
 
 .welcome-test-btn {
   width: 100%;
-  height: 36px;
+  height: 34px;
   padding: 0 12px;
   display: inline-flex;
   align-items: center;
@@ -619,12 +645,12 @@ body.auth-body {
   background: transparent;
   color: var(--text-secondary);
   border: 1px dashed var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .welcome-test-btn:hover {
@@ -688,12 +714,13 @@ body.auth-body {
 }
 
 .welcome-tag {
-  padding: 4px 10px;
-  background: var(--bg-input);
+  padding: 3px 8px;
+  background: var(--bg-surface-2);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  font-size: 11px;
-  color: var(--text-muted);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
   letter-spacing: 0.01em;
 }
 
@@ -710,4 +737,87 @@ body.auth-body {
   .welcome-corner-badge {
     display: none;
   }
+}
+
+/* Light Mode Support for Login Page */
+html.light-mode .welcome-topbar,
+body.light-mode .welcome-topbar {
+  background: rgba(247, 247, 248, 0.85);
+  border-bottom-color: var(--border-subtle);
+}
+
+html.light-mode .welcome-brand,
+html.light-mode .welcome-brand svg,
+body.light-mode .welcome-brand,
+body.light-mode .welcome-brand svg {
+  color: var(--text-primary);
+}
+
+html.light-mode .welcome-bg-grid,
+body.light-mode .welcome-bg-grid {
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+}
+
+html.light-mode .welcome-bg-vignette,
+body.light-mode .welcome-bg-vignette {
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(247, 247, 248, 0.35) 0%,
+    rgba(247, 247, 248, 0.82) 62%,
+    rgba(247, 247, 248, 0.96) 100%
+  );
+}
+
+html.light-mode .wireframe-shell,
+body.light-mode .wireframe-shell {
+  background: #ffffff;
+  border-color: #e4e4e7;
+}
+
+html.light-mode .wireframe-top,
+body.light-mode .wireframe-top {
+  border-bottom-color: #e4e4e7;
+}
+
+html.light-mode .wireframe-dots span,
+body.light-mode .wireframe-dots span {
+  background: #e4e4e7;
+}
+
+html.light-mode .wireframe-live,
+body.light-mode .wireframe-live {
+  color: #52525b;
+  border-color: #d4d4d8;
+}
+
+html.light-mode .wireframe-hero,
+html.light-mode .wireframe-cards div,
+html.light-mode .wireframe-footer,
+body.light-mode .wireframe-hero,
+body.light-mode .wireframe-cards div,
+body.light-mode .wireframe-footer {
+  background: #f4f4f5;
+  border-color: #e4e4e7;
+}
+
+html.light-mode .welcome-card,
+body.light-mode .welcome-card {
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.1);
+}
+
+html.light-mode .welcome-corner-badge,
+html.light-mode .welcome-corner-badge svg,
+body.light-mode .welcome-corner-badge,
+body.light-mode .welcome-corner-badge svg {
+  color: var(--text-secondary);
+}
+
+html.light-mode .welcome-feedback.is-error,
+body.light-mode .welcome-feedback.is-error {
+  color: #b91c1c;
+}
+
+html.light-mode .welcome-feedback.is-info,
+body.light-mode .welcome-feedback.is-info {
+  color: #15803d;
 }

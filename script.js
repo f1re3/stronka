@@ -1,15 +1,4 @@
 /* Copyright (c) 2026 [Daniel Sobiech]. All rights reserved. */
-const settingsBtn = document.getElementById("settings-btn");
-const settingsOverlay = document.getElementById("settings-overlay");
-const toggleTheme = document.getElementById("toggle-theme");
-
-function triggerPop(element) {
-    if (!element) return;
-    element.classList.remove("pop");
-    void element.offsetWidth;
-    element.classList.add("pop");
-}
-
 function escapeHtml(str) {
     return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -17,6 +6,35 @@ function escapeHtml(str) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+}
+
+function safeLocalSet(key, value) {
+    try {
+        localStorage.setItem(key, value);
+        return true;
+    } catch (err) {
+        console.error("[AI Helper Storage] Write failed:", key, err);
+        window.AIHelperWorkspace?.showToast?.("Browser storage quota exceeded. Remove large assets to save.");
+        return false;
+    }
+}
+
+function sanitizeRelativePath(rawPath) {
+    const cleaned = String(rawPath || "").trim().replace(/\\/g, "/");
+    if (!cleaned || /[\x00-\x1f<>:"|?*]/.test(cleaned)) return null;
+    if (/^[a-zA-Z]:/.test(cleaned) || cleaned.startsWith("/")) return null;
+    const parts = cleaned.split("/").filter((p) => p && p !== ".");
+    if (parts.length === 0 || parts.some((p) => p === "..")) return null;
+    return parts.join("/");
+}
+
+function escapeClosingTag(str, tagName) {
+    return String(str || "").replace(new RegExp(`</(${tagName})`, "gi"), "<\\/$1");
+}
+
+function updateThemeColorMeta(isLight) {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", isLight ? "#f7f7f8" : "#09090b");
 }
 
 function utf8ToBase64(str) {
@@ -32,36 +50,16 @@ function utf8ToBase64(str) {
 // 1. WCZYTYWANIE ZAPISANYCH USTAWIEŃ NA STARCIE
 // ==========================================
 
-const savedTheme = localStorage.getItem("lightMode") === "true";
+const savedTheme = (() => {
+    try {
+        return localStorage.getItem("lightMode") === "true";
+    } catch {
+        return false;
+    }
+})();
+document.documentElement.classList.toggle("light-mode", savedTheme);
 document.body.classList.toggle("light-mode", savedTheme);
-if (toggleTheme) toggleTheme.checked = savedTheme;
-
-// ==========================================
-// 3. USTAWIENIA
-// ==========================================
-
-if (toggleTheme) {
-    toggleTheme.addEventListener("change", () => {
-        const isLight = toggleTheme.checked;
-        document.body.classList.toggle("light-mode", isLight);
-        localStorage.setItem("lightMode", isLight);
-        triggerPop(toggleTheme.closest(".switch"));
-    });
-}
-
-if (settingsBtn && settingsOverlay) {
-    settingsBtn.addEventListener("click", () => {
-        settingsBtn.classList.toggle("open");
-        settingsOverlay.classList.toggle("open");
-    });
-
-    settingsOverlay.addEventListener("click", (e) => {
-        if (e.target === settingsOverlay) {
-            settingsBtn.classList.remove("open");
-            settingsOverlay.classList.remove("open");
-        }
-    });
-}
+updateThemeColorMeta(savedTheme);
 // ==========================================
 // 4. WORKSPACE (ZAKŁADKI, CZAT, KOPIOWANIE)
 // ==========================================
@@ -73,10 +71,14 @@ tabBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
         const target = btn.dataset.tab;
 
-        tabBtns.forEach((b) => b.classList.remove("active"));
+        tabBtns.forEach((b) => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+        });
         tabPanels.forEach((p) => p.classList.remove("active"));
 
         btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
         const activePanel = document.getElementById(`tab-${target}`);
         if (activePanel) activePanel.classList.add("active");
         if (target === "visual") {
@@ -110,9 +112,20 @@ document.querySelectorAll(".file-input").forEach((input) => {
 });
 
 // Wysyłanie wiadomości, plików, zdjęć i rysunku z Visual do wspólnego czatu + AI Agent
+let isSendingPrompt = false;
+const activeChatBlobUrls = new Set();
+
+function revokeChatBlobUrls() {
+    activeChatBlobUrls.forEach((url) => {
+        try { URL.revokeObjectURL(url); } catch {}
+    });
+    activeChatBlobUrls.clear();
+}
+window.addEventListener("beforeunload", revokeChatBlobUrls);
+
 document.querySelectorAll(".send-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
-        if (window.AIHelperAgent?.isBusy()) return;
+        if (isSendingPrompt || window.AIHelperAgent?.isBusy()) return;
 
         const inputEl = document.getElementById(btn.dataset.input);
         const messagesEl = document.getElementById(btn.dataset.target || "code-messages");
@@ -124,101 +137,125 @@ document.querySelectorAll(".send-btn").forEach((btn) => {
 
         if (!text && !attachedFile && !includeSketch) return;
 
-        let capturedSketchUrl = null;
+        const activeProject = window.AIHelperWorkspace?.getActiveProjectName?.();
+        if (!activeProject) {
+            window.AIHelperWorkspace?.showToast?.("Create or select a website project first.");
+            return;
+        }
 
-        if (messagesEl) {
-            const msg = document.createElement("div");
-            msg.className = "msg msg-user";
+        isSendingPrompt = true;
+        document.querySelectorAll(".send-btn").forEach((b) => (b.disabled = true));
 
-            // 1. Zrzut całej strony + rysunku z Visual
-            if (includeSketch) {
-                capturedSketchUrl = await captureVisualWithDrawing();
-                if (capturedSketchUrl) {
-                    const wrap = document.createElement("div");
-                    wrap.className = "msg-sketch-wrap";
-                    wrap.innerHTML = `<span class="msg-sketch-tag">Visual Sketch</span>`;
-                    const img = document.createElement("img");
-                    img.className = "msg-img";
-                    img.src = capturedSketchUrl;
-                    img.alt = "Page preview with sketch";
-                    wrap.appendChild(img);
-                    msg.appendChild(wrap);
+        try {
+            let capturedSketchUrl = null;
+
+            if (messagesEl) {
+                const msg = document.createElement("div");
+                msg.className = "msg msg-user";
+
+                // 1. Zrzut szkicu z Visual
+                if (includeSketch) {
+                    capturedSketchUrl = await captureVisualWithDrawing();
+                    if (capturedSketchUrl) {
+                        const wrap = document.createElement("div");
+                        wrap.className = "msg-sketch-wrap";
+                        const tag = document.createElement("span");
+                        tag.className = "msg-sketch-tag";
+                        tag.textContent = "Visual Sketch";
+                        wrap.appendChild(tag);
+                        const img = document.createElement("img");
+                        img.className = "msg-img";
+                        img.src = capturedSketchUrl;
+                        img.alt = "Page preview with sketch";
+                        wrap.appendChild(img);
+                        msg.appendChild(wrap);
+                    }
+                    clearPreviewDrawing();
                 }
-                clearPreviewDrawing();
+
+                // 2. Wysłane zdjęcie lub plik
+                if (attachedFile) {
+                    if (attachedFile.type.startsWith("image/")) {
+                        const img = document.createElement("img");
+                        img.className = "msg-img";
+                        const objUrl = URL.createObjectURL(attachedFile);
+                        activeChatBlobUrls.add(objUrl);
+                        img.src = objUrl;
+                        img.alt = attachedFile.name;
+                        msg.appendChild(img);
+                    } else {
+                        const sizeKB = (attachedFile.size / 1024).toFixed(1) + " KB";
+                        const chip = document.createElement("div");
+                        chip.className = "msg-file-chip";
+                        chip.textContent = `📎 ${attachedFile.name} (${sizeKB})`;
+                        msg.appendChild(chip);
+                    }
+                }
+
+                // 3. Tekst prompta (jeśli wpisany)
+                if (text) {
+                    const textEl = document.createElement("div");
+                    textEl.textContent = text;
+                    msg.appendChild(textEl);
+                }
+
+                messagesEl.appendChild(msg);
+                messagesEl.scrollTop = messagesEl.scrollHeight;
             }
 
-            // 2. Wysłane zdjęcie lub plik
-            if (attachedFile) {
-                if (attachedFile.type.startsWith("image/")) {
-                    const img = document.createElement("img");
-                    img.className = "msg-img";
-                    img.src = URL.createObjectURL(attachedFile);
-                    img.alt = attachedFile.name;
-                    msg.appendChild(img);
-                } else {
-                    const sizeKB = (attachedFile.size / 1024).toFixed(1) + " KB";
-                    const chip = document.createElement("div");
-                    chip.className = "msg-file-chip";
-                    chip.textContent = `📎 ${attachedFile.name} (${sizeKB})`;
-                    msg.appendChild(chip);
+            // Wyczyść pole tekstowe i załączniki po wysłaniu
+            if (inputEl) {
+                inputEl.value = "";
+                if (inputEl.classList.contains("auto-grow")) {
+                    inputEl.style.height = "auto";
                 }
             }
 
-            // 3. Tekst prompta (jeśli wpisany)
-            if (text) {
-                const textEl = document.createElement("div");
-                textEl.textContent = text;
-                msg.appendChild(textEl);
+            pendingFiles[panel] = null;
+            const scope = panel === "visual"
+                ? document.querySelector("#tab-visual")
+                : document.querySelector("#tab-code");
+            scope?.querySelectorAll(".file-input").forEach((inp) => (inp.value = ""));
+            const label = scope?.querySelector(".attached-name");
+            if (label) label.textContent = "";
+
+            const isRealAuth = Boolean(window.__AI_HELPER_USER__ && !window.__AI_HELPER_USER__.isTest);
+            let savedAssetName = null;
+
+            if (isRealAuth) {
+                const fileLabel = attachedFile
+                    ? `📎 ${attachedFile.name} (${(attachedFile.size / 1024).toFixed(1)} KB)`
+                    : null;
+                window.AIHelperWorkspace?.appendChatEntry({
+                    role: "user",
+                    text,
+                    fileLabel: attachedFile && !attachedFile.type.startsWith("image/") ? fileLabel : null,
+                    hasImage: Boolean(attachedFile && attachedFile.type.startsWith("image/")),
+                    hasSketch: Boolean(capturedSketchUrl)
+                });
+
+                if (attachedFile && (attachedFile.type.startsWith("image/") || /\.svg$/i.test(attachedFile.name))) {
+                    savedAssetName = await window.AIHelperWorkspace?.saveImageAsset?.(attachedFile);
+                }
             }
 
-            messagesEl.appendChild(msg);
-            messagesEl.scrollTop = messagesEl.scrollHeight;
-        }
-
-        // Wyczyść pole tekstowe i załączniki po wysłaniu
-        if (inputEl) {
-            inputEl.value = "";
-            if (inputEl.classList.contains("auto-grow")) {
-                inputEl.style.height = "auto";
+            // Uruchom pętlę agenta AI
+            if (window.AIHelperAgent) {
+                await window.AIHelperAgent.sendMessage({
+                    text,
+                    sketchDataUrl: capturedSketchUrl,
+                    attachedFile,
+                    savedAssetName,
+                    messagesEl,
+                    fromPanel: panel
+                });
             }
-        }
-
-        pendingFiles[panel] = null;
-        const scope = panel === "visual"
-            ? document.querySelector("#tab-visual")
-            : document.querySelector("#tab-code");
-        scope?.querySelectorAll(".file-input").forEach((inp) => (inp.value = ""));
-        const label = scope?.querySelector(".attached-name");
-        if (label) label.textContent = "";
-
-        // Zapisz wiadomość użytkownika w historii aktywnego projektu
-        const fileLabel = attachedFile
-            ? `📎 ${attachedFile.name} (${(attachedFile.size / 1024).toFixed(1)} KB)`
-            : null;
-        window.AIHelperWorkspace?.appendChatEntry({
-            role: "user",
-            text,
-            fileLabel: attachedFile && !attachedFile.type.startsWith("image/") ? fileLabel : null,
-            hasImage: Boolean(attachedFile && attachedFile.type.startsWith("image/")),
-            hasSketch: Boolean(capturedSketchUrl)
-        });
-
-        // Zapisz wysłane zdjęcie jako realny plik w projekcie (zamiast robić z niego SVG)
-        let savedAssetName = null;
-        if (attachedFile && (attachedFile.type.startsWith("image/") || /\.svg$/i.test(attachedFile.name))) {
-            savedAssetName = await window.AIHelperWorkspace?.saveImageAsset?.(attachedFile);
-        }
-
-        // Uruchom pętlę agenta AI
-        if (window.AIHelperAgent) {
-            window.AIHelperAgent.sendMessage({
-                text,
-                sketchDataUrl: capturedSketchUrl,
-                attachedFile,
-                savedAssetName,
-                messagesEl,
-                fromPanel: panel
-            });
+        } finally {
+            isSendingPrompt = false;
+            const hasProject = Boolean(window.AIHelperWorkspace?.getActiveProjectName?.());
+            if (!window.AIHelperAgent?.isBusy() && hasProject) {
+                document.querySelectorAll(".send-btn").forEach((b) => (b.disabled = false));
+            }
         }
     });
 });
@@ -236,17 +273,27 @@ document.querySelectorAll(".send-btn").forEach((btn) => {
     });
 });
 
-// Kopiowanie kodu
+// Kopiowanie kodu (z surowej treści pliku, bez kopiowania podpisów podglądu mediów)
 const copyCodeBtn = document.getElementById("copy-code-btn");
 const aiCodeText = document.getElementById("ai-code-text");
+let activeCodeFileName = null;
 
 if (copyCodeBtn && aiCodeText) {
-    copyCodeBtn.addEventListener("click", () => {
-        navigator.clipboard.writeText(aiCodeText.textContent);
-        copyCodeBtn.textContent = "Copied!";
-        setTimeout(() => {
-            copyCodeBtn.textContent = "Copy";
-        }, 1500);
+    copyCodeBtn.addEventListener("click", async () => {
+        const activeFile = projectFiles.find((f) => f.name === activeCodeFileName) || projectFiles[0];
+        if (!activeFile || isDataUri(activeFile.content)) {
+            window.AIHelperWorkspace?.showToast?.("No text code selected to copy.");
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(activeFile.content);
+            copyCodeBtn.textContent = "Copied!";
+            setTimeout(() => {
+                copyCodeBtn.textContent = "Copy";
+            }, 1500);
+        } catch {
+            window.AIHelperWorkspace?.showToast?.("Clipboard access denied.");
+        }
     });
 }
 
@@ -254,32 +301,57 @@ if (copyCodeBtn && aiCodeText) {
 // LIGHTBOX — POWIĘKSZANIE ZDJĘĆ W CZACIE
 // ==========================================
 (function initChatImageLightbox() {
-    let lightbox = document.getElementById("chat-img-lightbox");
-    if (!lightbox) {
-        lightbox = document.createElement("div");
-        lightbox.id = "chat-img-lightbox";
-        lightbox.className = "img-lightbox";
-        lightbox.innerHTML = `
-            <button type="button" class="img-lightbox-close" aria-label="Close preview">×</button>
-            <img src="" alt="Full screen preview">
-        `;
-        document.body.appendChild(lightbox);
-    }
+    // Uruchamiaj tylko na stronach z panelem czatu (np. WSM.html)
+    if (!document.querySelector(".chat-messages")) return;
 
-    const lightboxImg = lightbox.querySelector("img");
-    const closeBtn = lightbox.querySelector(".img-lightbox-close");
+    let lightbox = null;
+    let lightboxImg = null;
+    let closeBtn = null;
+
+    const ensureLightbox = () => {
+        if (lightbox) return lightbox;
+        lightbox = document.getElementById("chat-img-lightbox");
+        if (!lightbox) {
+            lightbox = document.createElement("div");
+            lightbox.id = "chat-img-lightbox";
+            lightbox.className = "img-lightbox";
+            lightbox.hidden = true;
+            lightbox.innerHTML = `
+                <button type="button" class="img-lightbox-close" aria-label="Close preview">×</button>
+                <img alt="Image preview">
+            `;
+            document.body.appendChild(lightbox);
+        }
+        lightboxImg = lightbox.querySelector("img");
+        closeBtn = lightbox.querySelector(".img-lightbox-close");
+
+        lightbox.addEventListener("click", (e) => {
+            if (e.target === lightbox || e.target === closeBtn) {
+                closeLightbox();
+            }
+        });
+        return lightbox;
+    };
 
     const openLightbox = (src, alt = "Image preview") => {
         if (!src) return;
+        ensureLightbox();
         lightboxImg.src = src;
         lightboxImg.alt = alt;
-        lightbox.classList.add("is-open");
+        lightbox.hidden = false;
+        requestAnimationFrame(() => {
+            lightbox.classList.add("is-open");
+        });
     };
 
     const closeLightbox = () => {
+        if (!lightbox) return;
         lightbox.classList.remove("is-open");
         setTimeout(() => {
-            if (!lightbox.classList.contains("is-open")) lightboxImg.src = "";
+            if (lightbox && !lightbox.classList.contains("is-open")) {
+                lightbox.hidden = true;
+                lightboxImg?.removeAttribute("src");
+            }
         }, 180);
     };
 
@@ -291,15 +363,8 @@ if (copyCodeBtn && aiCodeText) {
         }
     });
 
-    // Zamykanie kliknięciem w tło, przycisk X lub klawisz Escape
-    lightbox.addEventListener("click", (e) => {
-        if (e.target === lightbox || e.target === closeBtn) {
-            closeLightbox();
-        }
-    });
-
     document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && lightbox.classList.contains("is-open")) {
+        if (e.key === "Escape" && lightbox?.classList.contains("is-open")) {
             closeLightbox();
         }
     });
@@ -312,11 +377,11 @@ if (copyCodeBtn && aiCodeText) {
 const projectFiles = [];
 
 function isDataUri(content) {
-    return typeof content === "string" && /^data:[^;]+;base64,/i.test(content);
+    return typeof content === "string" && /^data:[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*;base64,[A-Za-z0-9+/=\s]+$/i.test(content);
 }
 
 function isImageDataUri(content) {
-    return typeof content === "string" && content.startsWith("data:image/");
+    return isDataUri(content) && /^data:image\/(png|jpeg|jpg|gif|webp|avif|bmp|x-icon|vnd\.microsoft\.icon);/i.test(content);
 }
 
 function getFileExtension(filename) {
@@ -440,6 +505,10 @@ function createBlankProjectFiles(projectName = "New Project") {
     ];
 }
 
+function wrapMultilineToken(text, cls) {
+    return text.split("\n").map((line) => `<span class="${cls}">${line}</span>`).join("\n");
+}
+
 function highlightCode(code, lang) {
     const LT = "&" + "lt;";
     const GT = "&" + "gt;";
@@ -456,7 +525,7 @@ function highlightCode(code, lang) {
             "g"
         );
         return escaped.replace(htmlRegex, (m, com, tag, close, attr, eq, str) => {
-            if (com) return `<span class="tok-com">${com}</span>`;
+            if (com) return wrapMultilineToken(com, "tok-com");
             if (tag) return `<span class="tok-tag">${tag}</span>`;
             if (close) return `<span class="tok-tag">${close}</span>`;
             if (attr) return `<span class="tok-attr">${attr}</span>${eq}<span class="tok-str">${str}</span>`;
@@ -468,9 +537,9 @@ function highlightCode(code, lang) {
         return escaped.replace(
             /(\/\*[\s\S]*?\*\/)|([.#]?[a-zA-Z0-9_-]+(?::[a-zA-Z-]+)?)(\s*\{)|([a-z-]+)(\s*:\s*)([^;{}]+)(;)/g,
             (m, com, sel, brace, prop, colon, val, semi) => {
-                if (com) return `<span class="tok-com">${com}</span>`;
+                if (com) return wrapMultilineToken(com, "tok-com");
                 if (sel) return `<span class="tok-sel">${sel}</span>${brace}`;
-                if (prop) return `<span class="tok-prop">${prop}</span>${colon}<span class="tok-val">${val}</span>${semi}`;
+                if (prop) return `<span class="tok-prop">${prop}</span>${colon}${wrapMultilineToken(val, "tok-val")}${semi}`;
                 return m;
             }
         );
@@ -478,10 +547,10 @@ function highlightCode(code, lang) {
 
     if (lang === "js" || lang === "ts" || lang === "react") {
         return escaped.replace(
-            /(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"])*"|'(?:\\.|[^'])*')|\b(const|let|var|function|return|if|else|for|while|true|false|null)\b|\b([a-zA-Z_$][\w$]*)(?=\s*\()|\b(\d+(?:\.\d+)?)\b/g,
+            /(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\n])*"|'(?:\\.|[^'\n])*')|\b(const|let|var|function|return|if|else|for|while|true|false|null)\b|\b([a-zA-Z_$][\w$]*)(?=\s*\()|\b(\d+(?:\.\d+)?)\b/g,
             (m, com, str, kw, fn, num) => {
-                if (com) return `<span class="tok-com">${com}</span>`;
-                if (str) return `<span class="tok-str">${str}</span>`;
+                if (com) return wrapMultilineToken(com, "tok-com");
+                if (str) return wrapMultilineToken(str, "tok-str");
                 if (kw) return `<span class="tok-kw">${kw}</span>`;
                 if (fn) return `<span class="tok-fn">${fn}</span>`;
                 if (num) return `<span class="tok-num">${num}</span>`;
@@ -675,9 +744,10 @@ function confirmDeleteFile(fileName, onConfirm) {
         overlay = document.createElement("div");
         overlay.id = "delete-file-overlay";
         overlay.className = "delete-modal-overlay";
+        overlay.setAttribute("aria-hidden", "true");
         overlay.innerHTML = `
-            <div class="delete-modal">
-                <h3>Delete File?</h3>
+            <div class="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-file-modal-title">
+                <h3 id="delete-file-modal-title">Delete File?</h3>
                 <p>Are you sure you want to delete <strong id="delete-file-modal-name"></strong> from this project?</p>
                 <div class="delete-modal-actions">
                     <button type="button" id="delete-file-cancel-btn" class="delete-cancel-btn">Cancel</button>
@@ -693,10 +763,21 @@ function confirmDeleteFile(fileName, onConfirm) {
     const confirmBtn = overlay.querySelector("#delete-file-confirm-btn");
 
     if (nameEl) nameEl.textContent = fileName;
+    overlay.inert = false;
+    overlay.setAttribute("aria-hidden", "false");
     overlay.classList.add("open");
 
-    const close = () => overlay.classList.remove("open");
+    const onEsc = (e) => {
+        if (e.key === "Escape") close();
+    };
+    const close = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+        overlay.inert = true;
+        document.removeEventListener("keydown", onEsc);
+    };
 
+    document.addEventListener("keydown", onEsc);
     cancelBtn.onclick = close;
     overlay.onclick = (e) => {
         if (e.target === overlay) close();
@@ -705,31 +786,58 @@ function confirmDeleteFile(fileName, onConfirm) {
         close();
         onConfirm();
     };
+    cancelBtn?.focus();
 }
 
 function openCodeFile(fileName) {
     const file = projectFiles.find((f) => f.name === fileName);
     if (!file || !aiCodeText) return;
 
+    activeCodeFileName = file.name;
+
     if (isImageDataUri(file.content)) {
-        aiCodeText.innerHTML = `<div class="code-image-preview"><img src="${file.content}" alt="${escapeHtml(file.name)}"><span>${escapeHtml(file.name)}</span></div>`;
+        aiCodeText.innerHTML = "";
+        const wrap = document.createElement("div");
+        wrap.className = "code-image-preview";
+        const img = document.createElement("img");
+        img.src = file.content;
+        img.alt = file.name;
+        const caption = document.createElement("span");
+        caption.textContent = file.name;
+        wrap.append(img, caption);
+        aiCodeText.appendChild(wrap);
     } else if (isDataUri(file.content)) {
+        aiCodeText.innerHTML = "";
         const sizeKB = (getProjectFileBytes(file) / 1024).toFixed(1) + " KB";
-        const isAudio = file.content.startsWith("data:audio/");
-        const isVideo = file.content.startsWith("data:video/");
-        const mediaTag = isAudio
-            ? `<audio controls src="${file.content}"></audio>`
-            : isVideo
-            ? `<video controls src="${file.content}" style="max-width:100%;max-height:360px;border-radius:8px;"></video>`
-            : "";
-        aiCodeText.innerHTML = `
-            <div class="code-binary-preview">
-                <span class="file-badge ${escapeHtml(file.lang)}">${escapeHtml(file.badge || "FILE")}</span>
-                <strong>${escapeHtml(file.name)}</strong>
-                <span class="binary-meta">Binary asset • ${sizeKB}</span>
-                ${mediaTag}
-            </div>
-        `;
+        const wrap = document.createElement("div");
+        wrap.className = "code-binary-preview";
+
+        const badge = document.createElement("span");
+        badge.className = `file-badge ${String(file.lang || "txt").replace(/[^a-z0-9_-]/gi, "")}`;
+        badge.textContent = file.badge || "FILE";
+
+        const title = document.createElement("strong");
+        title.textContent = file.name;
+
+        const meta = document.createElement("span");
+        meta.className = "binary-meta";
+        meta.textContent = `Binary asset • ${sizeKB}`;
+
+        wrap.append(badge, title, meta);
+
+        if (file.content.startsWith("data:audio/")) {
+            const audio = document.createElement("audio");
+            audio.controls = true;
+            audio.src = file.content;
+            wrap.appendChild(audio);
+        } else if (file.content.startsWith("data:video/")) {
+            const video = document.createElement("video");
+            video.controls = true;
+            video.src = file.content;
+            video.style.cssText = "max-width:100%;max-height:360px;border-radius:8px;";
+            wrap.appendChild(video);
+        }
+        aiCodeText.appendChild(wrap);
     } else {
         const highlighted = highlightCode(file.content, file.lang);
         aiCodeText.innerHTML = highlighted
@@ -758,7 +866,7 @@ function downloadSingleFile(filename, content) {
     a.href = url;
     a.download = downloadName;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function renderWorkspaceFiles() {
@@ -766,9 +874,13 @@ function renderWorkspaceFiles() {
 
     if (codeTabsContainer) {
         codeTabsContainer.innerHTML = "";
-        projectFiles.forEach((file, index) => {
+        const validActive = projectFiles.some((f) => f.name === activeCodeFileName)
+            ? activeCodeFileName
+            : (projectFiles[0]?.name || null);
+        projectFiles.forEach((file) => {
             const btn = document.createElement("button");
-            btn.className = "code-tab" + (index === 0 ? " active" : "");
+            btn.type = "button";
+            btn.className = "code-tab" + (file.name === validActive ? " active" : "");
             btn.dataset.file = file.name;
             btn.textContent = file.name;
             btn.addEventListener("click", () => openCodeFile(file.name));
@@ -791,22 +903,25 @@ function renderWorkspaceFiles() {
                     : "No files match the selected filters.";
             fileListContainer.appendChild(empty);
         } else {
+            const ALLOWED_FILE_STATUS = new Set(["ready", "in-progress", "draft"]);
             visibleFiles.forEach((file) => {
+                const safeStatus = ALLOWED_FILE_STATUS.has(file.status) ? file.status : "draft";
+                const safeLang = String(file.lang || "txt").replace(/[^a-z0-9_-]/gi, "");
                 const sizeKB = (getProjectFileBytes(file) / 1024).toFixed(1) + " KB";
                 const safeName = escapeHtml(file.name);
                 const row = document.createElement("div");
                 row.className = "file-row";
                 row.innerHTML = `
                     <div class="file-type">
-                        <span class="file-badge ${escapeHtml(file.lang)}">${escapeHtml(file.badge)}</span>
+                        <span class="file-badge ${safeLang}">${escapeHtml(file.badge)}</span>
                     </div>
                     <span class="file-name" title="${safeName}">${safeName}</span>
                     <span class="file-size">${sizeKB}</span>
                     <div class="file-status">
-                        <select class="status-select status-${file.status}" aria-label="File status">
-                            <option value="ready" ${file.status === "ready" ? "selected" : ""}>Ready</option>
-                            <option value="in-progress" ${file.status === "in-progress" ? "selected" : ""}>In Progress</option>
-                            <option value="draft" ${file.status === "draft" ? "selected" : ""}>Draft</option>
+                        <select class="status-select status-${safeStatus}" aria-label="File status">
+                            <option value="ready" ${safeStatus === "ready" ? "selected" : ""}>Ready</option>
+                            <option value="in-progress" ${safeStatus === "in-progress" ? "selected" : ""}>In Progress</option>
+                            <option value="draft" ${safeStatus === "draft" ? "selected" : ""}>Draft</option>
                         </select>
                     </div>
                     <div class="file-btns">
@@ -818,8 +933,10 @@ function renderWorkspaceFiles() {
 
                 const statusSelect = row.querySelector(".status-select");
                 statusSelect.addEventListener("change", () => {
-                    file.status = statusSelect.value;
-                    statusSelect.className = `status-select status-${file.status}`;
+                    const nextStatus = ALLOWED_FILE_STATUS.has(statusSelect.value) ? statusSelect.value : "draft";
+                    file.status = nextStatus;
+                    statusSelect.className = `status-select status-${nextStatus}`;
+                    window.AIHelperWorkspace?.syncFiles?.();
                     if (currentSort.key === "status" || selectedStatuses.size > 0) {
                         renderWorkspaceFiles();
                     }
@@ -835,7 +952,15 @@ function renderWorkspaceFiles() {
                 });
 
                 row.querySelector(".delete-file-btn").addEventListener("click", () => {
+                    if (window.AIHelperAgent?.isBusy()) {
+                        window.AIHelperWorkspace?.showToast?.("Wait for AI Agent to finish before deleting files.");
+                        return;
+                    }
                     confirmDeleteFile(file.name, () => {
+                        if (window.AIHelperAgent?.isBusy()) {
+                            window.AIHelperWorkspace?.showToast?.("Wait for AI Agent to finish before deleting files.");
+                            return;
+                        }
                         const res = window.AIHelperWorkspace?.deleteFile(file.name);
                         if (res?.ok) {
                             window.AIHelperWorkspace?.showToast?.(`Deleted file: ${file.name}`);
@@ -974,9 +1099,18 @@ if (savedProjectName && projectNameEl && projectNameInput) {
     projectNameInput.value = savedProjectName;
 }
 
+let renameCancelled = false;
+let renameCommitted = false;
+
 function startRename() {
+    if (window.AIHelperAgent?.isBusy()) {
+        window.AIHelperWorkspace?.showToast?.("Wait for AI Agent to finish before renaming.");
+        return;
+    }
     if (!getActiveProjectForType("HTML")) return;
     if (!projectNameEl || !projectNameInput) return;
+    renameCancelled = false;
+    renameCommitted = false;
     projectNameInput.value = projectNameEl.textContent.trim();
     projectNameEl.hidden = true;
     projectNameInput.hidden = false;
@@ -986,19 +1120,30 @@ function startRename() {
 
 function saveRename() {
     if (!projectNameEl || !projectNameInput) return;
-    const newName = projectNameInput.value.trim() || "Project Files";
-    projectNameEl.textContent = newName;
-    localStorage.setItem("projectName", newName);
+    if (renameCancelled || renameCommitted) return;
+    renameCommitted = true;
+
+    const newName = projectNameInput.value.trim();
     projectNameInput.hidden = true;
     projectNameEl.hidden = false;
+
+    if (!newName) return;
+    const renamed = window.AIHelperWorkspace?.renameActiveProject?.(newName);
+    if (!renamed) {
+        projectNameEl.textContent = getActiveProjectForType("HTML") || "No project";
+    }
 }
 
 if (renameProjectBtn && projectNameInput) {
     renameProjectBtn.addEventListener("click", startRename);
     projectNameInput.addEventListener("blur", saveRename);
     projectNameInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") saveRename();
-        if (e.key === "Escape") {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            saveRename();
+        } else if (e.key === "Escape") {
+            e.preventDefault();
+            renameCancelled = true;
             projectNameInput.hidden = true;
             projectNameEl.hidden = false;
         }
@@ -1007,8 +1152,12 @@ if (renameProjectBtn && projectNameInput) {
 
 if (downloadAllBtn) {
     downloadAllBtn.addEventListener("click", async () => {
+        if (projectFiles.length === 0) {
+            window.AIHelperWorkspace?.showToast?.("No files in this project to download.");
+            return;
+        }
         if (typeof JSZip === "undefined") {
-            alert("Failed to load JSZip library.");
+            window.AIHelperWorkspace?.showToast?.("Failed to load JSZip library. Check your connection.");
             return;
         }
 
@@ -1019,11 +1168,13 @@ if (downloadAllBtn) {
         const folder = zip.folder(folderName);
 
         projectFiles.forEach((file) => {
+            const safePath = sanitizeRelativePath(file.name);
+            if (!safePath) return;
             if (isDataUri(file.content)) {
                 const base64 = file.content.split(",")[1] || "";
-                folder.file(file.name, base64, { base64: true });
+                folder.file(safePath, base64, { base64: true });
             } else {
-                folder.file(file.name, file.content);
+                folder.file(safePath, file.content);
             }
         });
 
@@ -1033,7 +1184,7 @@ if (downloadAllBtn) {
         a.href = url;
         a.download = `${folderName}.zip`;
         a.click();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 }
 
@@ -1061,7 +1212,7 @@ let hasDrawing = false;
 let drawHistory = [];
 
 function getIframeCanvas() {
-    return liveFrame?.contentDocument?.getElementById("ai-draw-canvas") || null;
+    return document.getElementById("wsm-draw-overlay") || null;
 }
 
 function getActiveStrokeSize() {
@@ -1131,51 +1282,61 @@ function handleCtrlWheelBrushSize(e) {
     changeActiveBrushSize(delta);
 }
 
-document.addEventListener("wheel", handleCtrlWheelBrushSize, { passive: false });
+if (liveFrame) {
+    document.addEventListener("wheel", handleCtrlWheelBrushSize, { passive: false });
+}
+
+function redrawVectorStrokes() {
+    const canvas = getIframeCanvas();
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (const stroke of drawHistory) {
+        if (!stroke || !Array.isArray(stroke.points) || stroke.points.length === 0) continue;
+        ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+        ctx.strokeStyle = stroke.tool === "eraser" ? "rgba(0, 0, 0, 1)" : stroke.color;
+        ctx.lineWidth = stroke.size;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        const first = stroke.points[0];
+        ctx.moveTo(first.x, first.y);
+        if (stroke.points.length === 1) {
+            ctx.lineTo(first.x + 0.1, first.y + 0.1);
+        } else {
+            for (let i = 1; i < stroke.points.length; i++) {
+                ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+            }
+        }
+        ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over";
+}
 
 function ensureCanvasSize() {
-    const doc = liveFrame?.contentDocument;
     const canvas = getIframeCanvas();
-    if (!doc || !doc.body || !canvas) return;
+    if (!liveFrame || !canvas) return;
 
-    const targetW = Math.max(doc.documentElement.scrollWidth, doc.body.scrollWidth, liveFrame.clientWidth);
-    const targetH = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight, liveFrame.clientHeight);
+    const targetW = liveFrame.clientWidth;
+    const targetH = liveFrame.clientHeight;
     if (targetW === 0 || targetH === 0) return;
 
     if (canvas.width !== targetW || canvas.height !== targetH) {
-        let backup = null;
-        if (canvas.width > 0 && canvas.height > 0 && hasDrawing) {
-            backup = document.createElement("canvas");
-            backup.width = canvas.width;
-            backup.height = canvas.height;
-            backup.getContext("2d").drawImage(canvas, 0, 0);
-        }
-
         canvas.width = targetW;
         canvas.height = targetH;
-        canvas.style.width = targetW + "px";
-        canvas.style.height = targetH + "px";
-
-        if (backup) {
-            const ctx = canvas.getContext("2d");
-            ctx.globalCompositeOperation = "source-over";
-            ctx.drawImage(backup, 0, 0);
-        }
+        redrawVectorStrokes();
     }
 }
 
 function undoLastStroke() {
-    const canvas = getIframeCanvas();
-    if (!canvas || drawHistory.length === 0) return;
-
-    const ctx = canvas.getContext("2d");
-    const prevState = drawHistory.pop();
-    ctx.globalCompositeOperation = "source-over";
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (prevState) {
-        ctx.putImageData(prevState, 0, 0);
-    }
-    hasDrawing = drawHistory.length > 0;
+    if (drawHistory.length === 0) return;
+    drawHistory.pop();
+    redrawVectorStrokes();
+    hasDrawing = drawHistory.some((s) => s.tool !== "eraser");
 }
 
 function handleUndoShortcut(e) {
@@ -1191,138 +1352,125 @@ function handleUndoShortcut(e) {
     }
 }
 
-document.addEventListener("keydown", handleUndoShortcut);
+if (liveFrame) {
+    document.addEventListener("keydown", handleUndoShortcut);
+}
+
+let drawOverlayInitialized = false;
 
 function initPreviewDrawing() {
-    const doc = liveFrame?.contentDocument;
-    if (!doc || !doc.body) return;
+    const canvas = getIframeCanvas();
+    if (!canvas) return;
 
-    if (!doc.body.style.position) doc.body.style.position = "relative";
-    if (!doc.body.style.minHeight) doc.body.style.minHeight = "100vh";
-
-    let canvas = doc.getElementById("ai-draw-canvas");
-    if (canvas) canvas.remove();
-
-    canvas = doc.createElement("canvas");
-    canvas.id = "ai-draw-canvas";
-    canvas.style.position = "absolute";
-    canvas.style.top = "0";
-    canvas.style.left = "0";
-    canvas.style.zIndex = "999999";
-
-    doc.body.appendChild(canvas);
     ensureCanvasSize();
     updateDrawPointerEvents();
-    drawHistory = [];
 
-    doc.addEventListener("keydown", handleUndoShortcut);
-
-    doc.addEventListener("wheel", handleCtrlWheelBrushSize, { passive: false });
+    if (drawOverlayInitialized) return;
+    drawOverlayInitialized = true;
 
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
     let painting = false;
+    let activeStroke = null;
 
     const getPos = (e) => {
         const rect = canvas.getBoundingClientRect();
         return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     };
 
-    canvas.addEventListener("mousedown", (e) => {
+    canvas.addEventListener("pointerdown", (e) => {
         if (!isDrawMode) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
         if (isEraserMode && !hasDrawing) return;
 
         ensureCanvasSize();
-
-        if (canvas.width > 0 && canvas.height > 0) {
-            drawHistory.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
-            if (drawHistory.length > 30) drawHistory.shift();
-        }
+        canvas.setPointerCapture?.(e.pointerId);
 
         painting = true;
         if (!isEraserMode) hasDrawing = true;
 
-        const { x, y } = getPos(e);
+        const pt = getPos(e);
+        activeStroke = {
+            tool: isEraserMode ? "eraser" : "pen",
+            color: currentDrawColor,
+            size: getActiveStrokeSize(),
+            points: [pt]
+        };
+        drawHistory.push(activeStroke);
+        if (drawHistory.length > 100) drawHistory.shift();
+
         ctx.globalCompositeOperation = isEraserMode ? "destination-out" : "source-over";
         ctx.strokeStyle = isEraserMode ? "rgba(0, 0, 0, 1)" : currentDrawColor;
-        ctx.lineWidth = getActiveStrokeSize();
+        ctx.lineWidth = activeStroke.size;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        // Pojedyncze kliknięcie też stawia kropkę / wymazuje punkt
-        ctx.lineTo(x + 0.1, y + 0.1);
+        ctx.moveTo(pt.x, pt.y);
+        ctx.lineTo(pt.x + 0.1, pt.y + 0.1);
         ctx.stroke();
     });
 
-    canvas.addEventListener("mousemove", (e) => {
-        if (!painting || !isDrawMode) return;
-        const { x, y } = getPos(e);
-        ctx.lineTo(x, y);
+    canvas.addEventListener("pointermove", (e) => {
+        if (!painting || !isDrawMode || !activeStroke) return;
+        const pt = getPos(e);
+        activeStroke.points.push(pt);
+        ctx.lineTo(pt.x, pt.y);
         ctx.stroke();
     });
 
     const stopPaint = () => {
         painting = false;
+        activeStroke = null;
         ctx.globalCompositeOperation = "source-over";
     };
 
-    canvas.addEventListener("mouseup", stopPaint);
-    canvas.addEventListener("mouseleave", stopPaint);
+    canvas.addEventListener("pointerup", stopPaint);
+    canvas.addEventListener("pointercancel", stopPaint);
+    canvas.addEventListener("pointerleave", stopPaint);
+
+    if (typeof ResizeObserver !== "undefined" && liveFrame) {
+        new ResizeObserver(() => ensureCanvasSize()).observe(liveFrame);
+    }
 }
 
 function clearPreviewDrawing() {
-    const canvas = getIframeCanvas();
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    ctx.globalCompositeOperation = "source-over";
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawHistory = [];
     hasDrawing = false;
+    redrawVectorStrokes();
 }
 
 async function captureVisualWithDrawing() {
-    const doc = liveFrame?.contentDocument;
     const drawCanvas = getIframeCanvas();
-    if (!doc || !doc.body) return null;
-
-    if (typeof html2canvas !== "undefined") {
-        try {
-            const snap = await html2canvas(doc.body, {
-                backgroundColor: "#14141a",
-                useCORS: true,
-                logging: false,
-                windowWidth: liveFrame.clientWidth,
-                windowHeight: liveFrame.clientHeight
-            });
-            return snap.toDataURL("image/png");
-        } catch (err) {
-            console.warn("html2canvas fallback:", err);
-        }
+    if (!drawCanvas || !hasDrawing) return null;
+    try {
+        return drawCanvas.toDataURL("image/png");
+    } catch {
+        return null;
     }
-
-    return drawCanvas ? drawCanvas.toDataURL("image/png") : null;
 }
 
 let previewRuntimeErrors = [];
 let currentPreviewHtmlName = "index.html";
 
-window.addEventListener("message", (e) => {
-    if (liveFrame && e.source !== liveFrame.contentWindow) return;
+if (liveFrame) {
+    window.addEventListener("message", (e) => {
+        if (!liveFrame.contentWindow || e.source !== liveFrame.contentWindow) return;
 
-    if (e.data?.type === "aihelper:preview-error" && e.data.message) {
-        if (previewRuntimeErrors.length < 20) {
-            previewRuntimeErrors.push(String(e.data.message));
+        if (e.data?.type === "aihelper:preview-error" && e.data.message) {
+            if (previewRuntimeErrors.length < 20) {
+                previewRuntimeErrors.push(String(e.data.message));
+            }
+        } else if (e.data?.type === "aihelper:preview-navigate" && e.data.page) {
+            const target = projectFiles.find(
+                (f) => f.lang === "html" && f.name.toLowerCase() === String(e.data.page).toLowerCase()
+            );
+            if (target && target.name !== currentPreviewHtmlName) {
+                renderLivePreview(target.name);
+            }
         }
-    } else if (e.data?.type === "aihelper:preview-navigate" && e.data.page) {
-        const target = projectFiles.find(
-            (f) => f.lang === "html" && f.name.toLowerCase() === String(e.data.page).toLowerCase()
-        );
-        if (target && target.name !== currentPreviewHtmlName) {
-            renderLivePreview(target.name);
-        }
-    }
-});
+    });
+}
 
 function buildAssetDataUriMap() {
     const map = new Map();
@@ -1355,8 +1503,39 @@ function resolveProjectAsset(rawPath, assetMap) {
     try {
         normalized = decodeURIComponent(normalized);
     } catch {}
-    normalized = normalized.replace(/^(\.\/|\/)+/, "").toLowerCase();
-    return assetMap.get(normalized) || null;
+    const parts = normalized.replace(/\\/g, "/").split("/");
+    const resolved = [];
+    for (const part of parts) {
+        if (!part || part === ".") continue;
+        if (part === "..") resolved.pop();
+        else resolved.push(part);
+    }
+    const key = resolved.join("/").toLowerCase();
+    const baseName = resolved[resolved.length - 1]?.toLowerCase() || "";
+    return assetMap.get(key) || (baseName ? assetMap.get(baseName) : null) || null;
+}
+
+function extractDocumentParts(htmlFile) {
+    const htmlOpenMatch = htmlFile.match(/<html([^>]*)>/i);
+    const htmlAttrs = htmlOpenMatch ? htmlOpenMatch[1] : ' lang="en"';
+    const headMatch = htmlFile.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+    let headExtras = "";
+    if (headMatch) {
+        // Zachowaj zewnętrzne linki (Google Fonts, CDN) oraz inline <style>, usuń lokalne pliki już zinline'owane
+        headExtras = headMatch[1]
+            .replace(/<script\b[^>]*src\s*=\s*["'](?!https?:|\/\/)[^"']+["'][^>]*>[\s\S]*?<\/script>/gi, "")
+            .replace(/<link\b[^>]*href\s*=\s*["'](?!https?:|\/\/|data:)[^"']+["'][^>]*>/gi, "")
+            .replace(/<meta\b[^>]*charset[^>]*>/gi, "");
+    }
+    const bodyOpenMatch = htmlFile.match(/<body([^>]*)>/i);
+    const bodyAttrs = bodyOpenMatch ? bodyOpenMatch[1] : "";
+    const bodyMatch = htmlFile.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    let rawBody = bodyMatch
+        ? bodyMatch[1]
+        : htmlFile.replace(/<!DOCTYPE[^>]*>/i, "").replace(/<head[^>]*>[\s\S]*?<\/head>/i, "").replace(/<\/?(?:html|body)[^>]*>/gi, "");
+    // Usuń lokalne <script src="script.js"> żeby nie powodowały błędów 404 (skrypty są zinline'owane poniżej)
+    rawBody = rawBody.replace(/<script\b[^>]*src\s*=\s*["'](?!https?:|\/\/)[^"']+["'][^>]*>[\s\S]*?<\/script>/gi, "");
+    return { htmlAttrs, headExtras, bodyAttrs, rawBody };
 }
 
 function inlineProjectAssets(html, css) {
@@ -1400,16 +1579,41 @@ function renderLivePreview(targetHtmlName = null) {
         .map((f) => f.content)
         .join("\n");
 
-    const bodyMatch = htmlFile.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-    const rawBody = bodyMatch ? bodyMatch[1] : htmlFile;
+    const { htmlAttrs, headExtras, bodyAttrs, rawBody } = extractDocumentParts(htmlFile);
+    const { html: inlinedHead } = inlineProjectAssets(headExtras, "");
     const { html: bodyContent, css: inlinedCss } = inlineProjectAssets(rawBody, cssFiles);
+    const safeCss = escapeClosingTag(inlinedCss, "style");
+    const safeJs = escapeClosingTag(jsFiles, "script");
 
     hasDrawing = false;
     drawHistory = [];
+    redrawVectorStrokes();
     previewRuntimeErrors = [];
 
     const previewGuardScript = String.raw`
         (function() {
+            // Bezpieczny in-memory shim dla localStorage/sessionStorage w sandboxowanym iframe (opaque origin)
+            function ensureMemoryStorage(prop) {
+                try {
+                    var s = window[prop];
+                    s.setItem("__ai_probe__", "1");
+                    s.removeItem("__ai_probe__");
+                } catch (e) {
+                    var mem = Object.create(null);
+                    var shim = {
+                        getItem: function(k) { return Object.prototype.hasOwnProperty.call(mem, String(k)) ? mem[String(k)] : null; },
+                        setItem: function(k, v) { mem[String(k)] = String(v); },
+                        removeItem: function(k) { delete mem[String(k)]; },
+                        clear: function() { mem = Object.create(null); },
+                        key: function(i) { return Object.keys(mem)[i] || null; },
+                        get length() { return Object.keys(mem).length; }
+                    };
+                    try { Object.defineProperty(window, prop, { value: shim, configurable: true }); } catch (err) {}
+                }
+            }
+            ensureMemoryStorage("localStorage");
+            ensureMemoryStorage("sessionStorage");
+
             function report(msg) {
                 try { window.parent.postMessage({ type: "aihelper:preview-error", message: String(msg) }, "*"); } catch (e) {}
             }
@@ -1486,15 +1690,16 @@ function renderLivePreview(targetHtmlName = null) {
 
     liveFrame.srcdoc =
         `<!DOCTYPE html>
-<html lang="en">
+<html${htmlAttrs}>
 <head>
     <meta charset="UTF-8">
-    <style>${inlinedCss}</style>
     <script>${previewGuardScript}<` + `/script>
+    ${inlinedHead}
+    <style>${safeCss}</style>
 </head>
-<body>
+<body${bodyAttrs}>
     ${bodyContent}
-    <script>${jsFiles}<` + `/script>
+    <script>${safeJs}<` + `/script>
 </body>
 </html>`;
 }
@@ -1512,7 +1717,7 @@ if (drawToggleBtn) {
         drawToggleBtn.classList.toggle("active", isDrawMode);
         drawTools?.classList.toggle("open", isDrawMode);
 
-        if (!getIframeCanvas()) {
+        if (!drawOverlayInitialized) {
             initPreviewDrawing();
         }
         ensureCanvasSize();
@@ -1598,9 +1803,13 @@ if (refreshPreviewBtn) {
 const quickThemeBtn = document.getElementById("quick-theme-btn");
 
 if (quickThemeBtn) {
+    quickThemeBtn.setAttribute("aria-pressed", String(savedTheme));
     quickThemeBtn.addEventListener("click", () => {
         const isLight = document.body.classList.toggle("light-mode");
-        localStorage.setItem("lightMode", isLight);
+        document.documentElement.classList.toggle("light-mode", isLight);
+        quickThemeBtn.setAttribute("aria-pressed", String(isLight));
+        updateThemeColorMeta(isLight);
+        safeLocalSet("lightMode", String(isLight));
     });
 }
 
@@ -1617,9 +1826,14 @@ const confirmProjectBtn = document.getElementById("confirm-project-btn");
 const typeChoices = document.querySelectorAll(".type-choice");
 const upgradeProBtn = document.getElementById("upgrade-pro-btn");
 
-const defaultHomeProjects = [];
-
-let homeProjects = JSON.parse(localStorage.getItem("homeProjects") || "null") || [];
+let homeProjects = (() => {
+    try {
+        const parsed = JSON.parse(localStorage.getItem("homeProjects") || "null");
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+})();
 let selectedNewType = "HTML";
 
 function getProjectNamesByType(type) {
@@ -1690,10 +1904,21 @@ function confirmDeleteProject(projName, onConfirm) {
     const confirmBtn = overlay.querySelector("#delete-confirm-btn");
 
     if (nameEl) nameEl.textContent = projName;
+    overlay.inert = false;
+    overlay.setAttribute("aria-hidden", "false");
     overlay.classList.add("open");
 
-    const close = () => overlay.classList.remove("open");
+    const onEsc = (e) => {
+        if (e.key === "Escape") close();
+    };
+    const close = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+        overlay.inert = true;
+        document.removeEventListener("keydown", onEsc);
+    };
 
+    document.addEventListener("keydown", onEsc);
     cancelBtn.onclick = close;
     overlay.onclick = (e) => {
         if (e.target === overlay) close();
@@ -1702,49 +1927,68 @@ function confirmDeleteProject(projName, onConfirm) {
         close();
         onConfirm();
     };
+    cancelBtn?.focus();
 }
 
 function isUserSignedIn() {
     if (typeof window.__AI_HELPER_USER__ !== "undefined") {
         return Boolean(window.__AI_HELPER_USER__);
     }
-    return Boolean(sessionStorage.getItem("ai_helper_session_user"));
+    try {
+        return Boolean(sessionStorage.getItem("ai_helper_session_user"));
+    } catch {
+        return false;
+    }
 }
 
 function persistHomeProjects() {
-    localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
+    safeLocalSet("homeProjects", JSON.stringify(homeProjects));
     return window.AIHelperCloud?.save({
         homeProjects,
         activeProjectName: localStorage.getItem("projectName") || ""
     });
 }
 
-function removeProjectFromStorage(name) {
-    const removed = homeProjects.find((p) => p.name === name);
-    homeProjects = homeProjects.filter((p) => p.name !== name);
-    localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
-
-    let updatedStore = null;
+function clearProjectSessionGhToken(name) {
+    if (!name) return;
     try {
-        const store = JSON.parse(localStorage.getItem("aiHelperProjectsStore") || "{}");
-        if (store[name]) {
-            delete store[name];
-            localStorage.setItem("aiHelperProjectsStore", JSON.stringify(store));
+        const tokens = JSON.parse(sessionStorage.getItem("ai_helper_gh_tokens") || "{}");
+        if (Object.hasOwn(tokens, name)) {
+            delete tokens[name];
+            sessionStorage.setItem("ai_helper_gh_tokens", JSON.stringify(tokens));
         }
-        updatedStore = store;
     } catch {}
+}
 
-    if (removed) {
-        const type = removed.type || "HTML";
-        if (localStorage.getItem(`activeProject_${type}`) === name) {
-            const nextOfType = getProjectNamesByType(type)[0] || null;
-            setActiveProjectForType(type, nextOfType);
-        }
+function removeProjectFromStorage(name, targetType = null) {
+    const matchFn = (p) =>
+        p.name === name && (!targetType || (p.type || "HTML") === targetType);
+    const removed = homeProjects.find(matchFn);
+    homeProjects = homeProjects.filter((p) => !matchFn(p));
+    safeLocalSet("homeProjects", JSON.stringify(homeProjects));
+
+    const type = targetType || removed?.type || "HTML";
+    let updatedStore = null;
+    if (type === "HTML") {
+        clearProjectSessionGhToken(name);
+        try {
+            const store = JSON.parse(localStorage.getItem("aiHelperProjectsStore") || "{}");
+            if (Object.hasOwn(store, name)) {
+                delete store[name];
+                safeLocalSet("aiHelperProjectsStore", JSON.stringify(store));
+            }
+            updatedStore = store;
+        } catch {}
+    }
+
+    if (localStorage.getItem(`activeProject_${type}`) === name) {
+        const nextOfType = getProjectNamesByType(type)[0] || null;
+        setActiveProjectForType(type, nextOfType);
     }
 
     if (localStorage.getItem("projectName") === name) {
         if (homeProjects.length > 0) {
-            localStorage.setItem("projectName", homeProjects[0].name);
+            safeLocalSet("projectName", homeProjects[0].name);
         } else {
             localStorage.removeItem("projectName");
         }
@@ -1798,10 +2042,14 @@ function renderHomeProjects() {
         return;
     }
 
+    const ALLOWED_PROJ_STATUS = new Set(["ready", "in-progress"]);
     homeProjects.forEach((proj) => {
-        const projType = proj.type || "HTML";
+        const projType = proj.type === "APP" ? "APP" : "HTML";
         const targetUrl = projType === "APP" ? "./AM.html" : "./WSM.html";
         const safeName = escapeHtml(proj.name);
+        const safeStatus = ALLOWED_PROJ_STATUS.has(proj.status) ? proj.status : "in-progress";
+        const safeStatusLabel = escapeHtml(proj.statusLabel || "In Progress");
+        const safeEdited = escapeHtml(proj.edited || "Just now");
         const card = document.createElement("div");
         card.className = "project-card";
         card.innerHTML = `
@@ -1811,11 +2059,11 @@ function renderHomeProjects() {
             </div>
             <div class="project-card-bottom">
                 <div class="project-meta">
-                    <span class="proj-status ${proj.status}">${proj.statusLabel}</span>
-                    <span class="proj-edited">${proj.edited}</span>
+                    <span class="proj-status ${safeStatus}">${safeStatusLabel}</span>
+                    <span class="proj-edited">${safeEdited}</span>
                 </div>
                 <div class="project-card-actions">
-                    <button type="button" class="delete-proj-btn" title="Delete project" aria-label="Delete project">${trashIconSvg}</button>
+                    <button type="button" class="delete-proj-btn" title="Delete project" aria-label="Delete project ${safeName}">${trashIconSvg}</button>
                     <a href="${targetUrl}" class="open-proj-btn">Open</a>
                 </div>
             </div>
@@ -1827,7 +2075,7 @@ function renderHomeProjects() {
 
         card.querySelector(".delete-proj-btn").addEventListener("click", () => {
             confirmDeleteProject(proj.name, () => {
-                removeProjectFromStorage(proj.name);
+                removeProjectFromStorage(proj.name, projType);
                 renderHomeProjects();
             });
         });
@@ -1836,26 +2084,41 @@ function renderHomeProjects() {
     });
 }
 
-renderHomeProjects();
-
-window.addEventListener("aihelper:auth", () => {
+const isHomeView = Boolean(homeProjectsGrid);
+if (isHomeView) {
     renderHomeProjects();
-});
 
-window.addEventListener("aihelper:cloud-sync", (e) => {
-    const cloud = e.detail || {};
-    if (Array.isArray(cloud.homeProjects)) {
-        homeProjects = cloud.homeProjects;
-        localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
-    } else if (cloud.isFresh) {
-        homeProjects = [];
-        persistHomeProjects();
-    }
-    if (cloud.activeProjectName) {
-        localStorage.setItem("projectName", cloud.activeProjectName);
-    }
-    renderHomeProjects();
-});
+    window.addEventListener("aihelper:auth", () => {
+        renderHomeProjects();
+    });
+
+    window.addEventListener("aihelper:cloud-sync", (e) => {
+        const cloud = e.detail || {};
+        if (Array.isArray(cloud.homeProjects)) {
+            homeProjects = cloud.homeProjects;
+            safeLocalSet("homeProjects", JSON.stringify(homeProjects));
+        } else if (cloud.isFresh) {
+            homeProjects = [];
+            safeLocalSet("homeProjects", "[]");
+        }
+        if (cloud.activeProjectName) {
+            safeLocalSet("projectName", cloud.activeProjectName);
+        }
+        renderHomeProjects();
+    });
+}
+
+if (newProjectOverlay) {
+    newProjectOverlay.setAttribute("aria-hidden", "true");
+    newProjectOverlay.inert = true;
+}
+
+const closeNewProjectModal = () => {
+    if (!newProjectOverlay) return;
+    newProjectOverlay.classList.remove("open");
+    newProjectOverlay.setAttribute("aria-hidden", "true");
+    newProjectOverlay.inert = true;
+};
 
 if (newProjectBtn && newProjectOverlay) {
     newProjectBtn.addEventListener("click", () => {
@@ -1863,6 +2126,8 @@ if (newProjectBtn && newProjectOverlay) {
             window.location.href = "./login.html";
             return;
         }
+        newProjectOverlay.inert = false;
+        newProjectOverlay.setAttribute("aria-hidden", "false");
         newProjectOverlay.classList.add("open");
         if (newProjectInput) {
             newProjectInput.value = "";
@@ -1870,13 +2135,23 @@ if (newProjectBtn && newProjectOverlay) {
         }
     });
 
-    cancelProjectBtn?.addEventListener("click", () => {
-        newProjectOverlay.classList.remove("open");
-    });
+    cancelProjectBtn?.addEventListener("click", closeNewProjectModal);
 
     newProjectOverlay.addEventListener("click", (e) => {
-        if (e.target === newProjectOverlay) {
-            newProjectOverlay.classList.remove("open");
+        if (e.target === newProjectOverlay) closeNewProjectModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && newProjectOverlay.classList.contains("open")) {
+            closeNewProjectModal();
+            newProjectBtn.focus();
+        }
+    });
+
+    newProjectInput?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            confirmProjectBtn?.click();
         }
     });
 }
@@ -1884,38 +2159,59 @@ if (newProjectBtn && newProjectOverlay) {
 typeChoices.forEach((btn) => {
     btn.addEventListener("click", () => {
         selectedNewType = btn.dataset.type;
-        typeChoices.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
+        typeChoices.forEach((b) => {
+            const isActive = b === btn;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-pressed", String(isActive));
+        });
     });
 });
 
+const RESERVED_PROJECT_KEYS = new Set(["__proto__", "constructor", "prototype", "toString", "valueOf"]);
+
+let isCreatingHomeProject = false;
 if (confirmProjectBtn) {
     confirmProjectBtn.addEventListener("click", async () => {
+        if (isCreatingHomeProject) return;
         const name = newProjectInput?.value.trim() || "Untitled Project";
-        if (!homeProjects.some((p) => p.name === name && p.type === selectedNewType)) {
-            homeProjects.unshift({
-                name,
-                type: selectedNewType,
-                status: "in-progress",
-                statusLabel: "In Progress",
-                edited: "Just now"
-            });
+        if (RESERVED_PROJECT_KEYS.has(name)) {
+            window.dispatchEvent(new CustomEvent("aihelper:cloud-error", { detail: { message: "This project name is reserved. Choose another name." } }));
+            return;
         }
-        setActiveProjectForType(selectedNewType, name);
-        await persistHomeProjects();
-        window.location.href = selectedNewType === "APP" ? "./AM.html" : "./WSM.html";
+        isCreatingHomeProject = true;
+        confirmProjectBtn.disabled = true;
+        try {
+            if (!homeProjects.some((p) => p.name.toLowerCase() === name.toLowerCase() && (p.type || "HTML") === selectedNewType)) {
+                homeProjects.unshift({
+                    name,
+                    type: selectedNewType,
+                    status: "in-progress",
+                    statusLabel: "In Progress",
+                    edited: "Just now"
+                });
+            }
+            setActiveProjectForType(selectedNewType, name);
+            await persistHomeProjects();
+            window.location.href = selectedNewType === "APP" ? "./AM.html" : "./WSM.html";
+        } finally {
+            isCreatingHomeProject = false;
+            confirmProjectBtn.disabled = false;
+        }
     });
 }
 
 if (upgradeProBtn) {
+    const defaultProLabel = upgradeProBtn.textContent;
+    let proResetTimer = null;
     upgradeProBtn.addEventListener("click", () => {
         if (!isUserSignedIn()) {
             window.location.href = "./login.html";
             return;
         }
+        clearTimeout(proResetTimer);
         upgradeProBtn.textContent = "PRO Preview Unlocked ✦";
-        setTimeout(() => {
-            upgradeProBtn.textContent = "Go Pro";
+        proResetTimer = setTimeout(() => {
+            upgradeProBtn.textContent = defaultProLabel;
         }, 2000);
     });
 }
@@ -1985,11 +2281,11 @@ if (workspaceTopbar) {
     let projectsStore = loadProjectsStore();
 
     function saveProjectsStore() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(projectsStore));
+        safeLocalSet(STORAGE_KEY, JSON.stringify(projectsStore));
         window.AIHelperCloud?.save({
             projectsStore,
             homeProjects,
-            activeProjectName: getActiveProjectName()
+            activeProjectName: getActiveProjectName() || ""
         });
     }
 
@@ -2000,8 +2296,8 @@ if (workspaceTopbar) {
     }
 
     function ensureProjectData(name) {
-        if (!name) return null;
-        if (!projectsStore[name]) {
+        if (!name || RESERVED_PROJECT_KEYS.has(name)) return null;
+        if (!Object.hasOwn(projectsStore, name)) {
             const starterFiles = createBlankProjectFiles(name);
             projectsStore[name] = {
                 files: starterFiles,
@@ -2041,13 +2337,20 @@ if (workspaceTopbar) {
             if (projectNameInput) projectNameInput.value = "";
 
             renderWorkspaceFiles();
+            activeCodeFileName = null;
             if (aiCodeText) aiCodeText.innerHTML = "";
             if (liveFrame) {
-                liveFrame.srcdoc = `<!DOCTYPE html><html lang="en"><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#111114;color:#71717a;font-family:Inter,system-ui,sans-serif;font-size:14px;">Create a website project to start building.</body></html>`;
+                const isLight = document.body.classList.contains("light-mode");
+                const bg = isLight ? "#f7f7f8" : "#111114";
+                const fg = isLight ? "#52525b" : "#71717a";
+                liveFrame.srcdoc = `<!DOCTYPE html><html lang="en"><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:${bg};color:${fg};font-family:Inter,system-ui,sans-serif;font-size:14px;">Create a website project to start building.</body></html>`;
             }
 
             renderProjectDropdownList();
             renderGithubPopover();
+            updateChatProjectGuard(null);
+            renderProjectChat(null);
+            window.AIHelperAgent?.resetHistory?.();
             return;
         }
 
@@ -2140,6 +2443,10 @@ if (workspaceTopbar) {
             selectBtn.className = "topbar-project-item" + (name === activeName ? " active" : "");
             selectBtn.innerHTML = `<span>${escapeHtml(name)}</span>${name === activeName ? '<span class="proj-check">✓</span>' : ""}`;
             selectBtn.addEventListener("click", () => {
+                if (window.AIHelperAgent?.isBusy()) {
+                    showWorkspaceToast("Wait for AI Agent to finish before switching projects.");
+                    return;
+                }
                 syncCurrentProjectFilesToStore();
                 applyProjectToWorkspace(name);
                 closeAllPopovers();
@@ -2154,10 +2461,14 @@ if (workspaceTopbar) {
             deleteBtn.innerHTML = trashIconSvg;
             deleteBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
+                if (window.AIHelperAgent?.isBusy()) {
+                    showWorkspaceToast("Wait for AI Agent to finish before deleting a project.");
+                    return;
+                }
                 confirmDeleteProject(name, () => {
                     const wasActive = name === getActiveProjectName();
                     delete projectsStore[name];
-                    removeProjectFromStorage(name);
+                    removeProjectFromStorage(name, WORKSPACE_TYPE);
                     saveProjectsStore();
 
                     if (wasActive) {
@@ -2177,9 +2488,27 @@ if (workspaceTopbar) {
         });
     }
 
+    if (wsmNewOverlay) {
+        wsmNewOverlay.setAttribute("aria-hidden", "true");
+        wsmNewOverlay.inert = true;
+    }
+
+    const closeWsmNewModal = () => {
+        if (!wsmNewOverlay) return;
+        wsmNewOverlay.classList.remove("open");
+        wsmNewOverlay.setAttribute("aria-hidden", "true");
+        wsmNewOverlay.inert = true;
+    };
+
     if (topbarNewProjectBtn && wsmNewOverlay) {
         topbarNewProjectBtn.addEventListener("click", () => {
+            if (window.AIHelperAgent?.isBusy()) {
+                showWorkspaceToast("Wait for AI Agent to finish before creating a new project.");
+                return;
+            }
             closeAllPopovers();
+            wsmNewOverlay.inert = false;
+            wsmNewOverlay.setAttribute("aria-hidden", "false");
             wsmNewOverlay.classList.add("open");
             if (wsmNewInput) {
                 wsmNewInput.value = "";
@@ -2187,27 +2516,44 @@ if (workspaceTopbar) {
             }
         });
 
-        wsmCancelBtn?.addEventListener("click", () => wsmNewOverlay.classList.remove("open"));
+        wsmCancelBtn?.addEventListener("click", closeWsmNewModal);
         wsmNewOverlay.addEventListener("click", (e) => {
-            if (e.target === wsmNewOverlay) wsmNewOverlay.classList.remove("open");
+            if (e.target === wsmNewOverlay) closeWsmNewModal();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && wsmNewOverlay.classList.contains("open")) {
+                closeWsmNewModal();
+            }
         });
 
         const createWsmProject = () => {
+            if (window.AIHelperAgent?.isBusy()) {
+                showWorkspaceToast("Wait for AI Agent to finish before creating a project.");
+                return;
+            }
             const newName = wsmNewInput?.value.trim();
             if (!newName) return;
 
+            if (RESERVED_PROJECT_KEYS.has(newName)) {
+                showWorkspaceToast("This project name is reserved. Choose another name.");
+                return;
+            }
+
+            if (homeProjects.some((p) => p.name.toLowerCase() === newName.toLowerCase() && (p.type || "HTML") === "HTML")) {
+                showWorkspaceToast(`A website project named "${newName}" already exists.`);
+                return;
+            }
+
             syncCurrentProjectFilesToStore();
 
-            if (!homeProjects.some((p) => p.name === newName && (p.type || "HTML") === "HTML")) {
-                homeProjects.unshift({
-                    name: newName,
-                    type: "HTML",
-                    status: "in-progress",
-                    statusLabel: "In Progress",
-                    edited: "Just now"
-                });
-                localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
-            }
+            homeProjects.unshift({
+                name: newName,
+                type: "HTML",
+                status: "in-progress",
+                statusLabel: "In Progress",
+                edited: "Just now"
+            });
+            safeLocalSet("homeProjects", JSON.stringify(homeProjects));
 
             const starterFiles = createBlankProjectFiles(newName);
             projectsStore[newName] = {
@@ -2225,7 +2571,7 @@ if (workspaceTopbar) {
             };
             saveProjectsStore();
 
-            wsmNewOverlay.classList.remove("open");
+            closeWsmNewModal();
             applyProjectToWorkspace(newName);
             showWorkspaceToast(`Created project: ${newName}`);
         };
@@ -2233,25 +2579,60 @@ if (workspaceTopbar) {
         wsmConfirmBtn?.addEventListener("click", createWsmProject);
         wsmNewInput?.addEventListener("keydown", (e) => {
             if (e.key === "Enter") createWsmProject();
+            if (e.key === "Escape") closeWsmNewModal();
         });
     }
 
-    // Synchronizacja zmiany nazwy z zakładki Files do górnego paska
-    if (projectNameInput) {
-        const syncRenameToTopbar = () => {
-            setTimeout(() => {
-                const updated = projectNameEl?.textContent.trim();
-                if (!updated) return;
-                const topbarLabel = document.getElementById("topbar-project-name");
-                if (topbarLabel) topbarLabel.textContent = updated;
-                syncCurrentProjectFilesToStore();
-                renderProjectDropdownList();
-            }, 30);
-        };
-        projectNameInput.addEventListener("blur", syncRenameToTopbar);
-        projectNameInput.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") syncRenameToTopbar();
-        });
+    function renameActiveProject(nextName) {
+        if (window.AIHelperAgent?.isBusy()) {
+            showWorkspaceToast("Wait for AI Agent to finish before renaming.");
+            return false;
+        }
+        const oldName = getActiveProjectName();
+        const trimmed = String(nextName || "").trim();
+        if (!oldName || !trimmed || trimmed === oldName) return false;
+
+        if (RESERVED_PROJECT_KEYS.has(trimmed)) {
+            showWorkspaceToast("This project name is reserved.");
+            return false;
+        }
+        if (homeProjects.some((p) => p.name !== oldName && p.name.toLowerCase() === trimmed.toLowerCase() && (p.type || "HTML") === WORKSPACE_TYPE)) {
+            showWorkspaceToast(`Project "${trimmed}" already exists.`);
+            return false;
+        }
+
+        syncCurrentProjectFilesToStore();
+        const data = projectsStore[oldName];
+        if (data) {
+            projectsStore[trimmed] = data;
+            delete projectsStore[oldName];
+        }
+
+        const entry = homeProjects.find((p) => p.name === oldName && (p.type || "HTML") === WORKSPACE_TYPE);
+        if (entry) {
+            entry.name = trimmed;
+            entry.edited = "Just now";
+        }
+        safeLocalSet("homeProjects", JSON.stringify(homeProjects));
+
+        // Przenieś ewentualny token GitHub z sessionStorage pod nową nazwę
+        const existingTok = getSessionGhToken(oldName);
+        if (existingTok) {
+            setSessionGhToken(trimmed, existingTok);
+            setSessionGhToken(oldName, "");
+        }
+
+        setActiveProjectForType(WORKSPACE_TYPE, trimmed);
+        saveProjectsStore();
+
+        const topbarLabel = document.getElementById("topbar-project-name");
+        if (topbarLabel) topbarLabel.textContent = trimmed;
+        if (projectNameEl) projectNameEl.textContent = trimmed;
+        if (projectNameInput) projectNameInput.value = trimmed;
+
+        renderProjectDropdownList();
+        showWorkspaceToast(`Renamed project to: ${trimmed}`);
+        return true;
     }
 
     // --- 2. IMPORT FOLDERU Z KOMPUTERA ---
@@ -2283,6 +2664,10 @@ if (workspaceTopbar) {
             });
 
         importFolderInput.addEventListener("change", async () => {
+            if (window.AIHelperAgent?.isBusy()) {
+                showWorkspaceToast("Wait for AI Agent to finish before importing files.");
+                return;
+            }
             if (!getActiveProjectName()) {
                 showWorkspaceToast("Create a project first before importing files.");
                 return;
@@ -2304,28 +2689,38 @@ if (workspaceTopbar) {
 
                 // Zachowaj podfoldery (np. "assets/logo.png"), usuwając tylko nazwę głównego folderu
                 const parts = rawRel.split("/");
-                const cleanPath = parts.length > 1 ? parts.slice(1).join("/") : file.name;
+                const cleanPath = sanitizeRelativePath(parts.length > 1 ? parts.slice(1).join("/") : file.name);
+                if (!cleanPath) continue;
 
                 let content = null;
-                if (meta.kind === "image") {
-                    if (file.size > 5 * 1024 * 1024) {
-                        skippedTooLarge++;
-                        continue;
+                try {
+                    if (meta.kind === "image") {
+                        if (file.size > 5 * 1024 * 1024) {
+                            skippedTooLarge++;
+                            continue;
+                        }
+                        content = await fileToOptimizedAsset(file);
+                        if (!content) {
+                            skippedTooLarge++;
+                            continue;
+                        }
+                    } else if (meta.kind === "binary") {
+                        // Ochrona limitu 1 MB w Firestore dla fontów/mediów
+                        if (file.size > 350 * 1024) {
+                            skippedTooLarge++;
+                            continue;
+                        }
+                        content = await readBinaryAsDataUrl(file);
+                    } else {
+                        if (file.size > 500 * 1024) {
+                            skippedTooLarge++;
+                            continue;
+                        }
+                        content = await file.text();
                     }
-                    content = await fileToOptimizedAsset(file);
-                } else if (meta.kind === "binary") {
-                    // Ochrona limitu 1 MB w Firestore dla fontów/mediów
-                    if (file.size > 350 * 1024) {
-                        skippedTooLarge++;
-                        continue;
-                    }
-                    content = await readBinaryAsDataUrl(file);
-                } else {
-                    if (file.size > 500 * 1024) {
-                        skippedTooLarge++;
-                        continue;
-                    }
-                    content = await file.text();
+                } catch (err) {
+                    console.warn("[AI Helper Import] Skipped unreadable file:", cleanPath, err);
+                    continue;
                 }
 
                 imported.push({
@@ -2481,11 +2876,15 @@ if (workspaceTopbar) {
             }
 
             const repo = ghRepoInput?.value.trim();
-            if (!repo || !repo.includes("/")) {
-                showWorkspaceToast("Enter repository in format: owner/repo");
+            if (!repo || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+                showWorkspaceToast("Enter repository in valid format: owner/repo");
                 return;
             }
             const branch = ghBranchInput?.value.trim() || "main";
+            if (!/^[A-Za-z0-9._/-]+$/.test(branch) || branch.includes("..")) {
+                showWorkspaceToast("Invalid branch name.");
+                return;
+            }
             const token = ghTokenInput?.value.trim() || "";
 
             const data = ensureProjectData(activeName);
@@ -2513,6 +2912,7 @@ if (workspaceTopbar) {
         ghDisconnectBtn.addEventListener("click", () => {
             const activeName = getActiveProjectName();
             const data = ensureProjectData(activeName);
+            if (!data) return;
             data.github = null;
             setSessionGhToken(activeName, "");
             saveProjectsStore();
@@ -2524,6 +2924,7 @@ if (workspaceTopbar) {
     if (ghAutoSyncToggle) {
         ghAutoSyncToggle.addEventListener("change", () => {
             const data = ensureProjectData(getActiveProjectName());
+            if (!data) return;
             data.autoSync = ghAutoSyncToggle.checked;
             saveProjectsStore();
         });
@@ -2537,7 +2938,10 @@ if (workspaceTopbar) {
         };
 
         for (const file of projectFiles) {
-            const url = `https://api.github.com/repos/${ghConfig.repo}/contents/${encodeURIComponent(file.name)}`;
+            const safePath = sanitizeRelativePath(file.name);
+            if (!safePath) continue;
+            const encodedPath = safePath.split("/").map(encodeURIComponent).join("/");
+            const url = `https://api.github.com/repos/${ghConfig.repo}/contents/${encodedPath}`;
             let sha = undefined;
 
             const checkRes = await fetch(`${url}?ref=${encodeURIComponent(ghConfig.branch)}`, { headers });
@@ -2570,7 +2974,7 @@ if (workspaceTopbar) {
         ghPushBtn.addEventListener("click", async () => {
             const activeName = getActiveProjectName();
             const data = ensureProjectData(activeName);
-            if (!data.github) return;
+            if (!data || !data.github) return;
 
             const token = getSessionGhToken(activeName);
             const versionNum = `v1.${(data.checkpoints?.length || 0) + 1}`;
@@ -2589,7 +2993,7 @@ if (workspaceTopbar) {
                     time: nowTime,
                     files: JSON.parse(JSON.stringify(projectFiles))
                 };
-                data.checkpoints = [newCp, ...(data.checkpoints || [])];
+                data.checkpoints = [newCp, ...(data.checkpoints || [])].slice(0, 25);
                 selectedCheckpointId = newCp.id;
                 saveProjectsStore();
 
@@ -2611,7 +3015,12 @@ if (workspaceTopbar) {
 
     if (ghPullBtn) {
         ghPullBtn.addEventListener("click", () => {
+            if (window.AIHelperAgent?.isBusy()) {
+                showWorkspaceToast("Wait for AI Agent to finish before restoring a checkpoint.");
+                return;
+            }
             const data = ensureProjectData(getActiveProjectName());
+            if (!data) return;
             const cp = (data.checkpoints || []).find((c) => c.id === selectedCheckpointId);
             if (!cp || !cp.files) {
                 showWorkspaceToast("Select a checkpoint to restore.");
@@ -2648,12 +3057,37 @@ if (workspaceTopbar) {
         const cssFiles = projectFiles.filter((f) => f.lang === "css").map((f) => f.content).join("\n");
         const jsFiles = projectFiles.filter((f) => f.lang === "js").map((f) => f.content).join("\n");
 
-        const bodyMatch = htmlFile.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-        const rawBody = bodyMatch ? bodyMatch[1] : htmlFile;
+        const { htmlAttrs, headExtras, bodyAttrs, rawBody } = extractDocumentParts(htmlFile);
+        const { html: inlinedHead } = inlineProjectAssets(headExtras, "");
         const { html: bodyContent, css: inlinedCss } = inlineProjectAssets(rawBody, cssFiles);
+        const safeCss = escapeClosingTag(inlinedCss, "style");
+        const safeJs = escapeClosingTag(jsFiles, "script");
+        const hasTitle = /<title\b/i.test(inlinedHead);
+        const hasViewport = /<meta\b[^>]*name\s*=\s*["']viewport["']/i.test(inlinedHead);
 
         const navGuardScript = String.raw`
             (function() {
+                function ensureMemoryStorage(prop) {
+                    try {
+                        var s = window[prop];
+                        s.setItem("__ai_probe__", "1");
+                        s.removeItem("__ai_probe__");
+                    } catch (e) {
+                        var mem = Object.create(null);
+                        var shim = {
+                            getItem: function(k) { return Object.prototype.hasOwnProperty.call(mem, String(k)) ? mem[String(k)] : null; },
+                            setItem: function(k, v) { mem[String(k)] = String(v); },
+                            removeItem: function(k) { delete mem[String(k)]; },
+                            clear: function() { mem = Object.create(null); },
+                            key: function(i) { return Object.keys(mem)[i] || null; },
+                            get length() { return Object.keys(mem).length; }
+                        };
+                        try { Object.defineProperty(window, prop, { value: shim, configurable: true }); } catch (err) {}
+                    }
+                }
+                ensureMemoryStorage("localStorage");
+                ensureMemoryStorage("sessionStorage");
+
                 document.addEventListener("click", function(e) {
                     const link = e.target?.closest?.("a[href]");
                     if (!link) return;
@@ -2694,19 +3128,37 @@ if (workspaceTopbar) {
         `;
 
         return `<!DOCTYPE html>
-            <html lang="en">
+            <html${htmlAttrs}>
             <head>
                 <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>${escapeHtml(getActiveProjectName() || "Project")} — Localhost Preview</title>
-                <style>${inlinedCss}</style>
+                ${hasViewport ? "" : '<meta name="viewport" content="width=device-width, initial-scale=1.0">'}
+                ${hasTitle ? "" : `<title>${escapeHtml(getActiveProjectName() || "Project")} — Preview</title>`}
                 <script>${navGuardScript}<` + `/script>
+                ${inlinedHead}
+                <style>${safeCss}</style>
             </head>
-            <body>
+            <body${bodyAttrs}>
                 ${bodyContent}
-                <script>${jsFiles}<` + `/script>
+                <script>${safeJs}<` + `/script>
             </body>
             </html>`;
+    }
+
+    function buildSandboxedStandaloneShell() {
+        const title = escapeHtml(getActiveProjectName() || "Project");
+        const combinedHtml = buildCombinedPreviewHtml();
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${title} — Standalone Preview</title>
+    <style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#09090b;}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;}</style>
+</head>
+<body>
+    <iframe sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox" srcdoc="${escapeHtml(combinedHtml)}" title="${title} Preview"></iframe>
+</body>
+</html>`;
     }
 
     function updateLocalhostUI() {
@@ -2721,16 +3173,20 @@ if (workspaceTopbar) {
         lhStartBtn.addEventListener("click", () => {
             isLocalhostRunning = true;
             updateLocalhostUI();
-            showWorkspaceToast("Localhost Preview started (Port 5173).");
+            showWorkspaceToast("Standalone Preview ready.");
         });
     }
 
     if (lhOpenTabBtn) {
         lhOpenTabBtn.addEventListener("click", () => {
-            if (activePreviewBlobUrl) URL.revokeObjectURL(activePreviewBlobUrl);
-            const blob = new Blob([buildCombinedPreviewHtml()], { type: "text/html;charset=utf-8" });
-            activePreviewBlobUrl = URL.createObjectURL(blob);
-            window.open(activePreviewBlobUrl, "_blank");
+            const blob = new Blob([buildSandboxedStandaloneShell()], { type: "text/html;charset=utf-8" });
+            const nextUrl = URL.createObjectURL(blob);
+            window.open(nextUrl, "_blank", "noopener,noreferrer");
+            if (activePreviewBlobUrl) {
+                const prevUrl = activePreviewBlobUrl;
+                setTimeout(() => URL.revokeObjectURL(prevUrl), 60000);
+            }
+            activePreviewBlobUrl = nextUrl;
         });
     }
 
@@ -2742,39 +3198,45 @@ if (workspaceTopbar) {
                 activePreviewBlobUrl = null;
             }
             updateLocalhostUI();
-            showWorkspaceToast("Localhost Preview stopped.");
+            showWorkspaceToast("Standalone Preview stopped.");
         });
     }
 
-    // Startowa synchronizacja projektu po wejściu do WSM.html
-    let initialProject = getActiveProjectName();
-if (!initialProject) {
-    const defaultName = "new project";
-    ensureProjectData(defaultName);
-    localStorage.setItem("aihelper_active_project", defaultName);
-    initialProject = defaultName;
-}
-applyProjectToWorkspace(initialProject);
+    // Startowa synchronizacja projektu po wejściu do WSM.html (bez tworzenia projektu-ducha)
+    applyProjectToWorkspace(getActiveProjectName());
     updateLocalhostUI();
 
-    window.addEventListener("aihelper:cloud-sync", (e) => {
-        const cloud = e.detail || {};
+    function applyWsmCloudSync(cloud = {}) {
         if (Array.isArray(cloud.homeProjects)) {
             homeProjects = cloud.homeProjects;
-            localStorage.setItem("homeProjects", JSON.stringify(homeProjects));
+            safeLocalSet("homeProjects", JSON.stringify(homeProjects));
+        } else if (cloud.isFresh) {
+            homeProjects = [];
+            safeLocalSet("homeProjects", "[]");
         }
         if (cloud.projectsStore && typeof cloud.projectsStore === "object") {
             projectsStore = cloud.projectsStore;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(projectsStore));
+            safeLocalSet(STORAGE_KEY, JSON.stringify(projectsStore));
         } else if (cloud.isFresh) {
             projectsStore = {};
             localStorage.removeItem(STORAGE_KEY);
         }
         if (cloud.activeProjectName) {
-            localStorage.setItem("projectName", cloud.activeProjectName);
+            safeLocalSet("projectName", cloud.activeProjectName);
+        } else if (cloud.isFresh) {
+            localStorage.removeItem("projectName");
+            localStorage.removeItem("activeProject_HTML");
         }
         applyProjectToWorkspace(getActiveProjectName());
+    }
+
+    window.addEventListener("aihelper:cloud-sync", (e) => {
+        applyWsmCloudSync(e.detail || {});
     });
+
+    if (window.AIHelperCloud?.getLastSync?.()) {
+        applyWsmCloudSync(window.AIHelperCloud.getLastSync());
+    }
 
     // --- 5. MOSTEK WORKSPACE DLA AGENTA AI ---
     function refreshWorkspaceAfterAgentEdit(focusFilename) {
@@ -2807,6 +3269,7 @@ applyProjectToWorkspace(initialProject);
     }
 
     function renderProjectChat(activeName) {
+        revokeChatBlobUrls();
         const messagesEl = document.getElementById("code-messages");
         if (!messagesEl) return;
 
@@ -2910,7 +3373,10 @@ applyProjectToWorkspace(initialProject);
 
     async function fileToOptimizedAsset(file) {
         const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
-        if (isSvg) return await file.text();
+        if (isSvg) {
+            if (file.size > 350 * 1024) return null;
+            return await file.text();
+        }
 
         const readAsDataUrl = (f) =>
             new Promise((resolve, reject) => {
@@ -2921,6 +3387,7 @@ applyProjectToWorkspace(initialProject);
             });
 
         if (file.type === "image/gif" || file.type === "image/x-icon" || /\.(gif|ico)$/i.test(file.name)) {
+            if (file.size > 350 * 1024) return null;
             return await readAsDataUrl(file);
         }
 
@@ -2985,7 +3452,9 @@ applyProjectToWorkspace(initialProject);
                 chars: f.content.length
             })),
         readFile: (filename) => {
-            const found = projectFiles.find((f) => f.name === filename);
+            const safePath = sanitizeRelativePath(filename);
+            if (!safePath) return null;
+            const found = projectFiles.find((f) => f.name === safePath);
             if (!found) return null;
             if (isDataUri(found.content)) {
                 return `[Binary asset "${found.name}" — reference it directly by path "${found.name}". Do not recreate or edit it as text.]`;
@@ -2996,6 +3465,10 @@ applyProjectToWorkspace(initialProject);
             if (!getActiveProjectName() || !file) return null;
             try {
                 const content = await fileToOptimizedAsset(file);
+                if (!content) {
+                    showWorkspaceToast(`Image "${file.name}" exceeds 350 KB limit for SVG/GIF/ICO assets.`);
+                    return null;
+                }
                 const name = getUniqueAssetFilename(file.name);
                 const meta = inferFileMeta(name);
                 projectFiles.push({
@@ -3013,12 +3486,15 @@ applyProjectToWorkspace(initialProject);
                 return null;
             }
         },
+        syncFiles: () => syncCurrentProjectFilesToStore(),
+        renameActiveProject,
         writeFile: (filename, content) => {
-            if (!filename || /[\\<>:"|?*]/.test(filename)) {
-                return { ok: false, error: "Invalid filename." };
+            const safePath = sanitizeRelativePath(filename);
+            if (!safePath) {
+                return { ok: false, error: "Invalid filename or path traversal rejected." };
             }
-            const meta = inferFileMeta(filename);
-            const existing = projectFiles.find((f) => f.name === filename);
+            const meta = inferFileMeta(safePath);
+            const existing = projectFiles.find((f) => f.name === safePath);
             if (existing) {
                 existing.content = content;
                 existing.lang = meta.lang;
@@ -3026,43 +3502,51 @@ applyProjectToWorkspace(initialProject);
                 existing.status = "ready";
             } else {
                 projectFiles.push({
-                    name: filename,
+                    name: safePath,
                     lang: meta.lang,
                     badge: meta.badge,
                     status: "ready",
                     content
                 });
             }
-            refreshWorkspaceAfterAgentEdit(filename);
+            refreshWorkspaceAfterAgentEdit(safePath);
             return { ok: true };
         },
         editFile: (filename, oldText, newText) => {
-            const file = projectFiles.find((f) => f.name === filename);
+            const safePath = sanitizeRelativePath(filename);
+            if (!safePath) {
+                return { ok: false, error: "Invalid filename or path traversal rejected." };
+            }
+            const file = projectFiles.find((f) => f.name === safePath);
             if (!file) {
-                return { ok: false, error: `File "${filename}" does not exist. Use write_file to create it.` };
+                return { ok: false, error: `File "${safePath}" does not exist. Use write_file to create it.` };
             }
             if (isDataUri(file.content)) {
-                return { ok: false, error: `"${filename}" is a binary asset and cannot be edited as text.` };
+                return { ok: false, error: `"${safePath}" is a binary asset and cannot be edited as text.` };
             }
             if (!oldText) {
                 return { ok: false, error: "old_text cannot be empty." };
             }
             const firstIdx = file.content.indexOf(oldText);
             if (firstIdx === -1) {
-                return { ok: false, error: `old_text was not found verbatim in "${filename}". Call read_file first and retry.` };
+                return { ok: false, error: `old_text was not found verbatim in "${safePath}". Call read_file first and retry.` };
             }
             if (file.content.indexOf(oldText, firstIdx + 1) !== -1) {
-                return { ok: false, error: `old_text matched multiple places in "${filename}". Provide a more specific snippet.` };
+                return { ok: false, error: `old_text matched multiple places in "${safePath}". Provide a more specific snippet.` };
             }
             file.content = file.content.slice(0, firstIdx) + newText + file.content.slice(firstIdx + oldText.length);
             file.status = "ready";
-            refreshWorkspaceAfterAgentEdit(filename);
+            refreshWorkspaceAfterAgentEdit(safePath);
             return { ok: true };
         },
         deleteFile: (filename) => {
-            const idx = projectFiles.findIndex((f) => f.name === filename);
+            const safePath = sanitizeRelativePath(filename);
+            if (!safePath) {
+                return { ok: false, error: "Invalid filename or path traversal rejected." };
+            }
+            const idx = projectFiles.findIndex((f) => f.name === safePath);
             if (idx === -1) {
-                return { ok: false, error: `File "${filename}" does not exist.` };
+                return { ok: false, error: `File "${safePath}" does not exist.` };
             }
             projectFiles.splice(idx, 1);
             refreshWorkspaceAfterAgentEdit();
@@ -3088,9 +3572,14 @@ applyProjectToWorkspace(initialProject);
             return id;
         },
         restoreCheckpoint: (checkpointId) => {
+            if (window.AIHelperAgent?.isBusy()) {
+                showWorkspaceToast("Wait for AI Agent to finish before restoring a checkpoint.");
+                return false;
+            }
             const activeName = getActiveProjectName();
             if (!activeName) return false;
             const data = ensureProjectData(activeName);
+            if (!data) return false;
             const cp = (data.checkpoints || []).find((c) => c.id === checkpointId);
             if (!cp || !cp.files) return false;
 

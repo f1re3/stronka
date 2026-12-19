@@ -13,8 +13,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="tokens.css">
-    <link rel="stylesheet" href="style_W.css">
+    <script>(function(){try{if(localStorage.getItem("lightMode")==="true"){document.documentElement.classList.add("light-mode");var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f7f7f8";}}catch(e){}})();</script>
+    <link rel="stylesheet" href="tokens.css?v=4">
+    <link rel="stylesheet" href="style_W.css?v=5">
     <script type="module" src="./auth.js"></script>
     <title>Sign In — AI Helper</title>
 </head>
@@ -24,10 +25,10 @@
         <!-- Editorial dark background (code + UI wireframe + matte grid) -->
         <div class="welcome-bg" aria-hidden="true">
             <div class="welcome-bg-split">
-                <div class="welcome-bg-code"><span class="c-tag"><section</span> class=<span class="c-str">"workspace-shell"</span><span class="c-tag">></span>
-  <span class="c-tag"><header</span> class=<span class="c-str">"topbar"</span><span class="c-tag">></span>
-    <span class="c-tag"><span></span>AI Helper v1.2<span class="c-tag"></span></span>
-  <span class="c-tag"></header></span>
+                <div class="welcome-bg-code"><span class="c-tag">&lt;section</span> class=<span class="c-str">"workspace-shell"</span><span class="c-tag">&gt;</span>
+  <span class="c-tag">&lt;header</span> class=<span class="c-str">"topbar"</span><span class="c-tag">&gt;</span>
+    <span class="c-tag">&lt;span&gt;</span>AI Helper v1.2<span class="c-tag">&lt;/span&gt;</span>
+  <span class="c-tag">&lt;/header&gt;</span>
 
 <span class="c-kw">.panel</span> {
   background: <span class="c-str">#111114</span>;
@@ -47,9 +48,10 @@
                 <div class="welcome-bg-wireframe">
                     <div class="wireframe-shell">
                         <div class="wireframe-top">
-                            <div class="wireframe-pill"></div>
+                            <div class="wireframe-win-dots">
+                                <span></span><span></span><span></span>
+                            </div>
                             <div class="wireframe-dots">
-                                <span></span>
                                 <span></span>
                                 <span></span>
                                 <div class="wireframe-live">Live</div>
@@ -107,12 +109,12 @@
             <form class="welcome-form" id="welcomeAuthForm" novalidate>
                 <div class="welcome-field hidden" id="welcomeNameField">
                     <label class="welcome-label" for="welcomeName">Full name</label>
-                    <input class="welcome-input" id="welcomeName" type="text" autocomplete="name" placeholder="Daniel Sobiech">
+                    <input class="welcome-input" id="welcomeName" type="text" autocomplete="name" placeholder="Daniel Sobiech" maxlength="80">
                 </div>
 
                 <div class="welcome-field">
                     <label class="welcome-label" for="welcomeEmail">Email address</label>
-                    <input class="welcome-input" id="welcomeEmail" type="email" autocomplete="email" placeholder="name@example.com" required>
+                    <input class="welcome-input" id="welcomeEmail" type="email" autocomplete="email" placeholder="name@example.com" maxlength="254" required>
                 </div>
 
                 <div class="welcome-field" id="welcomePasswordField">
@@ -121,9 +123,9 @@
                         <button type="button" class="welcome-link-muted" id="welcomeForgotBtn">Forgot password?</button>
                     </div>
                     <div class="password-input-wrap">
-                        <input class="welcome-input" id="welcomePassword" type="password" autocomplete="current-password" placeholder="••••••••" required>
-                        <button type="button" class="password-toggle-btn" id="togglePasswordBtn" aria-label="Show password" title="Show password">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <input class="welcome-input" id="welcomePassword" type="password" autocomplete="current-password" placeholder="••••••••" maxlength="128" required>
+                        <button type="button" class="password-toggle-btn" id="togglePasswordBtn" aria-label="Show password" aria-pressed="false" title="Show password">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
                                 <circle cx="12" cy="12" r="3"/>
                             </svg>
@@ -148,7 +150,7 @@
             <form class="welcome-form hidden" id="welcomeResetForm" novalidate>
                 <div class="welcome-field">
                     <label class="welcome-label" for="resetEmail">Account email address</label>
-                    <input class="welcome-input" id="resetEmail" type="email" autocomplete="email" placeholder="name@example.com" required>
+                    <input class="welcome-input" id="resetEmail" type="email" autocomplete="email" placeholder="name@example.com" maxlength="254" required>
                 </div>
 
                 <div class="welcome-feedback" id="resetFeedback" role="alert" aria-live="polite"></div>
@@ -186,7 +188,7 @@
                 </div>
 
                 <!-- DEV ONLY: TEST LOGIN (do usunięcia w wersji produkcyjnej) -->
-                <div class="welcome-test-wrap" id="welcomeTestWrap">
+                <div class="welcome-test-wrap" id="welcomeTestWrap" hidden>
                     <button type="button" class="welcome-test-btn" id="welcomeTestBtn">
                         <span class="test-badge">DEV</span>
                         <span>Continue as Test Account</span>

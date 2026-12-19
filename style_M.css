@@ -32,6 +32,7 @@ header.app-topbar {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+html.light-mode header.app-topbar,
 body.light-mode header.app-topbar {
   background: rgba(247, 247, 248, 0.88);
 }
@@ -112,6 +113,7 @@ nav.topbar-nav {
   background: rgba(255, 255, 255, 0.03);
 }
 
+html.light-mode .topbar-nav-link:hover,
 body.light-mode .topbar-nav-link:hover {
   background: rgba(0, 0, 0, 0.04);
 }
@@ -193,16 +195,19 @@ body.light-mode .topbar-nav-link:hover {
   padding: 68px 24px 24px;
   z-index: 700;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 
 #settings-overlay.open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
 #settings-modal {
+  position: relative;
   width: 272px;
   max-width: 92vw;
   background: var(--bg-surface);
@@ -216,6 +221,30 @@ body.light-mode .topbar-nav-link:hover {
   gap: 14px;
   transform: translateY(-8px) scale(0.98);
   transition: transform 0.2s var(--ease-out);
+}
+
+.settings-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.settings-close-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface-hover);
 }
 
 #settings-overlay.open #settings-modal {
@@ -341,15 +370,11 @@ body.light-mode .topbar-nav-link:hover {
   color: #f87171;
 }
 
-.home-projects-empty {
-  grid-column: 1 / -1;
-  padding: 28px 20px;
-  border-radius: var(--radius-lg);
-  border: 1px dashed var(--border-default);
-  background: var(--bg-surface);
-  text-align: center;
-  font-size: 13.5px;
-  color: var(--text-muted);
+html.light-mode .delete-proj-btn:hover,
+html.light-mode .topbar-proj-delete:hover,
+body.light-mode .delete-proj-btn:hover,
+body.light-mode .topbar-proj-delete:hover {
+  color: #dc2626;
 }
 
 .topbar-project-row {
@@ -404,12 +429,14 @@ body.light-mode .topbar-nav-link:hover {
   align-items: center;
   z-index: 950;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.18s ease;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
 }
 
 .delete-modal-overlay.open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -639,13 +666,21 @@ footer.site-footer {
 
 @media (max-width: 720px) {
   .topbar-inner {
-    padding: 0 14px;
+    padding: 0 12px;
     grid-template-columns: auto 1fr auto;
+    gap: 8px;
   }
-  .version-pill,
+  .version-pill {
+    display: none;
+  }
+  .topbar-nav {
+    overflow-x: auto;
+    max-width: 100%;
+  }
   .topbar-nav-link {
-    padding: 5px 10px;
+    padding: 5px 9px;
     font-size: 12px;
+    white-space: nowrap;
   }
 }
 
@@ -730,4 +765,10 @@ body.auth-checking #site {
   margin: 0;
   font-size: 13px;
   color: var(--text-secondary);
+}
+
+/* Defensive guard: never show unstyled closed lightbox on any page */
+#chat-img-lightbox[hidden],
+#chat-img-lightbox:not(.is-open) {
+  display: none !important;
 }

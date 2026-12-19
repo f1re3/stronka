@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isVerifiedOwner(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && (
+          request.auth.token.firebase.sign_in_provider != 'password'
+          || request.auth.token.email_verified == true
+        );
+    }
+
+    function planUnchangedOrStarter() {
+      return !('profile' in request.resource.data)
+        || !('plan' in request.resource.data.profile)
+        || (resource == null && request.resource.data.profile.plan == 'starter')
+        || (resource != null && resource.data.profile.plan == request.resource.data.profile.plan);
+    }
+
+    // Każdy zweryfikowany użytkownik ma dostęp wyłącznie do własnego dokumentu
+    match /users/{userId} {
+      allow read: if isVerifiedOwner(userId);
+      allow create, update: if isVerifiedOwner(userId) && planUnchangedOrStarter();
+      allow delete: if isVerifiedOwner(userId);
+    }
+
+    // Domyślnie blokuj dostęp do wszystkich innych kolekcji
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

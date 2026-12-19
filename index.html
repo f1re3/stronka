@@ -13,12 +13,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="tokens.css">
-    <link rel="stylesheet" href="style_M.css">
-    <link rel="stylesheet" href="styleHome.css">
-    <script src="./script.js" defer></script>
-    <script src="./ui.js" defer></script>
-    <script src="./home.js" defer></script>
+    <script>(function(){try{if(localStorage.getItem("lightMode")==="true"){document.documentElement.classList.add("light-mode");var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f7f7f8";}}catch(e){}})();</script>
+    <link rel="stylesheet" href="tokens.css?v=4">
+    <link rel="stylesheet" href="style_M.css?v=4">
+    <link rel="stylesheet" href="styleHome.css?v=5">
+    <script src="./script.js?v=5" defer></script>
+    <script src="./ui.js?v=3" defer></script>
+    <script src="./home.js?v=4" defer></script>
     <script type="module" src="./auth.js"></script>
     <script type="module" src="./cloud-store.js"></script>
     <title>AI Helper</title>
@@ -41,7 +42,7 @@
                 </div>
 
                 <nav class="topbar-nav" aria-label="Main navigation">
-                    <a href="./index.html" class="topbar-nav-link active">Home</a>
+                    <a href="./index.html" class="topbar-nav-link active" aria-current="page">Home</a>
                     <a href="./WSM.html" class="topbar-nav-link">Website Maker</a>
                     <a href="./AM.html" class="topbar-nav-link">App Maker</a>
                 </nav>
@@ -63,7 +64,7 @@
         <!-- ACCOUNT POPOVER -->
         <div id="settings-overlay">
             <div id="settings-modal">
-                <h2>Workspace Account</h2>
+                <h2 id="settings-modal-title">Workspace Account</h2>
                 <div class="settings-user-card">
                     <div class="settings-user-initials" id="settings-user-initials">--</div>
                     <div class="settings-user-meta">
@@ -100,11 +101,14 @@
                 <!-- Right: Interactive IDE / Preview Window -->
                 <div class="hero-preview-window">
                     <div class="preview-window-bar">
-                        <button type="button" class="preview-tab active" data-snippet="html">index.html</button>
-                        <button type="button" class="preview-tab" data-snippet="css">style.css</button>
-                        <span class="preview-tab" style="cursor:default; margin-left:auto;">
-                            <span>Preview</span>
+                        <div class="preview-win-dots" aria-hidden="true">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <button type="button" class="preview-tab active" data-snippet="html" aria-pressed="true">index.html</button>
+                        <button type="button" class="preview-tab" data-snippet="css" aria-pressed="false">style.css</button>
+                        <span class="preview-status-pill">
                             <span class="preview-tab-dot"></span>
+                            <span>Live Preview</span>
                         </span>
                     </div>
                     <div class="preview-window-body">
@@ -199,9 +203,9 @@
                 <h2 class="pricing-heading">Choose Your Subscription Plan</h2>
                 <p class="pricing-subheading">Pick a plan that scales with your workflow · Transparent pricing with zero hidden fees</p>
 
-                <div class="billing-toggle" role="tablist" aria-label="Billing cycle">
-                    <button type="button" class="billing-opt active" data-cycle="monthly">Monthly</button>
-                    <button type="button" class="billing-opt" data-cycle="yearly">
+                <div class="billing-toggle" role="group" aria-label="Billing cycle">
+                    <button type="button" class="billing-opt active" data-cycle="monthly" aria-pressed="true">Monthly</button>
+                    <button type="button" class="billing-opt" data-cycle="yearly" aria-pressed="false">
                         <span>Yearly</span>
                         <span class="save-badge">Save 20%!</span>
                     </button>
@@ -285,21 +289,21 @@
                     <table class="comparison-table">
                         <thead>
                             <tr>
-                                <th></th>
-                                <th>
+                                <th scope="col"><span class="sr-only">Feature</span></th>
+                                <th scope="col">
                                     <span class="th-tier">
                                         <span class="tier-dot"></span>
                                         <span>Starter / Hobby</span>
                                     </span>
                                 </th>
-                                <th class="col-pro">
+                                <th scope="col" class="col-pro">
                                     <span class="th-tier">
                                         <span class="tier-dot amber"></span>
                                         <span>Pro</span>
                                         <span class="th-pop-tag">Popular</span>
                                     </span>
                                 </th>
-                                <th>
+                                <th scope="col">
                                     <span class="th-tier">
                                         <span class="tier-dot"></span>
                                         <span>Enterprise / Team</span>
@@ -351,13 +355,13 @@
         </main>
 
         <!-- NEW PROJECT MODAL -->
-        <div id="new-project-overlay" class="home-modal-overlay">
-            <div class="home-modal">
-                <h3>Create New Project</h3>
-                <input type="text" id="new-project-name" class="home-modal-input" placeholder="e.g. SaaS Landing Page" maxlength="40">
-                <div class="project-type-switch">
-                    <button type="button" class="type-choice active" data-type="HTML">Website (HTML)</button>
-                    <button type="button" class="type-choice" data-type="APP">Application (APP)</button>
+        <div id="new-project-overlay" class="home-modal-overlay" aria-hidden="true">
+            <div class="home-modal" role="dialog" aria-modal="true" aria-labelledby="new-project-modal-title">
+                <h3 id="new-project-modal-title">Create New Project</h3>
+                <input type="text" id="new-project-name" class="home-modal-input" placeholder="e.g. SaaS Landing Page" maxlength="40" aria-label="Project name">
+                <div class="project-type-switch" role="group" aria-label="Project type">
+                    <button type="button" class="type-choice active" data-type="HTML" aria-pressed="true">Website (HTML)</button>
+                    <button type="button" class="type-choice" data-type="APP" aria-pressed="false">Application (APP)</button>
                 </div>
                 <div class="home-modal-actions">
                     <button type="button" id="cancel-project-btn" class="modal-cancel-btn">Cancel</button>

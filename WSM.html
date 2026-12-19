@@ -13,16 +13,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="tokens.css">
-    <link rel="stylesheet" href="style_M.css">
-    <link rel="stylesheet" href="styleWSM.css">
+    <script>(function(){try{if(localStorage.getItem("lightMode")==="true"){document.documentElement.classList.add("light-mode");var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f7f7f8";}}catch(e){}})();</script>
+    <link rel="stylesheet" href="tokens.css?v=4">
+    <link rel="stylesheet" href="style_M.css?v=4">
+    <link rel="stylesheet" href="styleWSM.css?v=6">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
-    <script src="./script.js" defer></script>
-    <script src="./ui.js" defer></script>
+    <script src="./script.js?v=5" defer></script>
+    <script src="./ui.js?v=3" defer></script>
     <script type="module" src="./auth.js"></script>
     <script type="module" src="./cloud-store.js"></script>
-    <script type="module" src="./ai-agent.js"></script>
+    <script type="module" src="./ai-agent.js?v=3"></script>
     <title>Website Maker — AI Helper</title>
 </head>
 
@@ -44,7 +44,7 @@
 
                 <nav class="topbar-nav" aria-label="Main navigation">
                     <a href="./index.html" class="topbar-nav-link">Home</a>
-                    <a href="./WSM.html" class="topbar-nav-link active">Website Maker</a>
+                    <a href="./WSM.html" class="topbar-nav-link active" aria-current="page">Website Maker</a>
                     <a href="./AM.html" class="topbar-nav-link">App Maker</a>
                 </nav>
 
@@ -64,7 +64,7 @@
         <!-- ACCOUNT POPOVER -->
         <div id="settings-overlay">
             <div id="settings-modal">
-                <h2>Workspace Account</h2>
+                <h2 id="settings-modal-title">Workspace Account</h2>
                 <div class="settings-user-card">
                     <div class="settings-user-initials" id="settings-user-initials">--</div>
                     <div class="settings-user-meta">
@@ -87,7 +87,8 @@
                                 <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
                             </svg>
                             <span id="topbar-project-name">No project</span>
-                            <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <span class="ws-project-stack-tag">Web</span>
+                            <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="6 9 12 15 18 9"/>
                             </svg>
                         </button>
@@ -105,9 +106,26 @@
 
                 <!-- CENTER: Workspace Mode Tabs -->
                 <div class="workspace-nav" role="tablist" aria-label="Workspace mode">
-                    <button type="button" class="tab-btn active" data-tab="code">Code</button>
-                    <button type="button" class="tab-btn" data-tab="visual">Visual</button>
-                    <button type="button" class="tab-btn" data-tab="files">Files</button>
+                    <button type="button" class="tab-btn active" data-tab="code" role="tab" aria-selected="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="16 18 22 12 16 6"/>
+                            <polyline points="8 6 2 12 8 18"/>
+                        </svg>
+                        <span>Code</span>
+                    </button>
+                    <button type="button" class="tab-btn" data-tab="visual" role="tab" aria-selected="false">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="3" width="20" height="14" rx="2"/>
+                            <path d="M8 21h8M12 17v4"/>
+                        </svg>
+                        <span>Visual</span>
+                    </button>
+                    <button type="button" class="tab-btn" data-tab="files" role="tab" aria-selected="false">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+                        </svg>
+                        <span>Files</span>
+                    </button>
                 </div>
 
                 <!-- RIGHT: Import, GitHub, Localhost -->
@@ -166,7 +184,7 @@
                             <button type="button" id="choose-folder-btn" class="popover-primary-btn">
                                 <span>Choose Folder...</span>
                             </button>
-                            <input type="file" id="import-folder-input" webkitdirectory directory multiple hidden>
+                            <input type="file" id="import-folder-input" webkitdirectory multiple hidden>
                         </div>
                     </div>
 
@@ -228,8 +246,8 @@
                                         <span>↑</span>
                                     </button>
                                     <button type="button" id="gh-pull-btn" class="popover-secondary-btn">
-                                        <span>Pull</span>
-                                        <span>↓</span>
+                                        <span>Restore</span>
+                                        <span>↺</span>
                                     </button>
                                 </div>
 
@@ -244,27 +262,27 @@
                         </div>
                     </div>
 
-                    <!-- 3. LOCALHOST PREVIEW -->
+                    <!-- 3. STANDALONE PREVIEW -->
                     <div class="ws-dropdown-wrap">
                         <button type="button" id="localhost-trigger-btn" class="topbar-btn topbar-btn-mono" data-popover="localhost-popover">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10"/>
                                 <line x1="2" x2="22" y1="12" y2="12"/>
                                 <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                             </svg>
-                            <span>localhost:5173</span>
+                            <span>Preview Tab</span>
                             <span id="localhost-status-dot" class="tb-dot gray"></span>
                         </button>
 
                         <div id="localhost-popover" class="ws-popover popover-right localhost-popover">
                             <div class="popover-header">
                                 <div class="popover-title">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <circle cx="12" cy="12" r="10"/>
                                         <line x1="2" x2="22" y1="12" y2="12"/>
                                         <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                                     </svg>
-                                    <span>Localhost Preview</span>
+                                    <span>Standalone Preview</span>
                                 </div>
                                 <button type="button" class="popover-close-btn" aria-label="Close">×</button>
                             </div>
@@ -273,11 +291,11 @@
                             <div id="lh-offline-view" class="popover-body">
                                 <div class="lh-status-line">
                                     <span class="tb-dot gray"></span>
-                                    <span>Server Offline</span>
+                                    <span>Preview Inactive</span>
                                 </div>
-                                <p class="popover-hint">Start the local preview server to open your project in a separate browser tab.</p>
+                                <p class="popover-hint">Bundle your project into a standalone browser tab snapshot for fullscreen inspection.</p>
                                 <button type="button" id="lh-start-btn" class="popover-primary-btn">
-                                    <span>Start Localhost</span>
+                                    <span>Prepare Preview</span>
                                     <span>▶</span>
                                 </button>
                             </div>
@@ -286,15 +304,15 @@
                             <div id="lh-running-view" class="popover-body" hidden>
                                 <div class="lh-status-line running">
                                     <span class="tb-dot green"></span>
-                                    <span>Running · Port 5173</span>
+                                    <span>Snapshot Ready</span>
                                 </div>
-                                <div class="lh-url-box" id="lh-url-box">http://localhost:5173</div>
+                                <div class="lh-url-box" id="lh-url-box">Standalone Blob Preview</div>
                                 <button type="button" id="lh-open-tab-btn" class="popover-primary-btn">
                                     <span>Open in New Tab</span>
                                     <span>↗</span>
                                 </button>
                                 <button type="button" id="lh-stop-btn" class="popover-secondary-btn">
-                                    <span>Stop Localhost</span>
+                                    <span>Stop Preview</span>
                                     <span>■</span>
                                 </button>
                             </div>
@@ -313,6 +331,7 @@
                     <div class="panel-header chat-header">
                         <div class="ai-header-stack">
                             <div class="ai-title-row">
+                                <span class="ai-spark" aria-hidden="true">✦</span>
                                 <span class="ai-name">AI Assistant</span>
                                 <span class="ai-online-pill">
                                     <span class="ai-online-dot"></span>
@@ -382,11 +401,11 @@
                             <!-- Drawing Tools -->
                             <div class="draw-tools" id="draw-tools">
                                 <div class="color-swatches">
-                                    <button type="button" class="color-dot active" data-color="#a855f7" style="background:#a855f7" title="Purple"></button>
-                                    <button type="button" class="color-dot" data-color="#ef4444" style="background:#ef4444" title="Red"></button>
-                                    <button type="button" class="color-dot" data-color="#38bdf8" style="background:#38bdf8" title="Blue"></button>
-                                    <button type="button" class="color-dot" data-color="#facc15" style="background:#facc15" title="Yellow"></button>
-                                    <button type="button" class="color-dot" data-color="#ffffff" style="background:#ffffff" title="White"></button>
+                                    <button type="button" class="color-dot active" data-color="#a855f7" style="background:#a855f7" title="Purple" aria-label="Purple"></button>
+                                    <button type="button" class="color-dot" data-color="#ef4444" style="background:#ef4444" title="Red" aria-label="Red"></button>
+                                    <button type="button" class="color-dot" data-color="#38bdf8" style="background:#38bdf8" title="Blue" aria-label="Blue"></button>
+                                    <button type="button" class="color-dot" data-color="#facc15" style="background:#facc15" title="Yellow" aria-label="Yellow"></button>
+                                    <button type="button" class="color-dot" data-color="#ffffff" style="background:#ffffff" title="White" aria-label="White"></button>
                                 </div>
                                 <label class="color-picker-btn" title="Custom color">
                                     <input type="color" id="draw-color" value="#a855f7">
@@ -435,7 +454,10 @@
                         </div>
                     </div>
 
-                    <iframe id="live-frame" title="Live Preview"></iframe>
+                    <div class="live-frame-wrap">
+                        <iframe id="live-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox" title="Live Preview"></iframe>
+                        <canvas id="wsm-draw-overlay" class="wsm-draw-overlay" aria-hidden="true"></canvas>
+                    </div>
                 </div>
 
                 <!-- Visual Prompt Input Box -->
@@ -494,7 +516,7 @@
                                 <button type="button" id="clear-file-search" class="clear-search-btn" title="Clear search" aria-label="Clear search" hidden>×</button>
                             </div>
 
-                            <button type="button" id="file-filter-toggle-btn" class="file-filter-toggle-btn" aria-expanded="false">
+                            <button type="button" id="file-filter-toggle-btn" class="file-filter-toggle-btn open" aria-expanded="true">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
                                 </svg>
@@ -557,7 +579,7 @@
 
                     <!-- Bottom Filter / Count Bar -->
                     <div id="files-filter-summary" class="files-filter-summary">
-                        <span id="filter-summary-text">Showing 5 of 5 files</span>
+                        <span id="filter-summary-text"></span>
                         <button type="button" id="summary-reset-btn" class="summary-reset-btn" title="Reset filters" hidden>
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
@@ -570,10 +592,10 @@
         </main>
 
         <!-- NEW PROJECT MODAL -->
-        <div id="wsm-new-project-overlay" class="wsm-modal-overlay">
-            <div class="wsm-modal">
-                <h3>Create New Project</h3>
-                <input type="text" id="wsm-new-project-input" class="popover-input" placeholder="e.g. Portfolio Dark UI" maxlength="40">
+        <div id="wsm-new-project-overlay" class="wsm-modal-overlay" aria-hidden="true">
+            <div class="wsm-modal" role="dialog" aria-modal="true" aria-labelledby="wsm-new-project-title">
+                <h3 id="wsm-new-project-title">Create New Project</h3>
+                <input type="text" id="wsm-new-project-input" class="popover-input" placeholder="e.g. Portfolio Dark UI" maxlength="40" aria-label="Project name">
                 <div class="popover-btn-row">
                     <button type="button" id="wsm-cancel-project-btn" class="popover-secondary-btn">Cancel</button>
                     <button type="button" id="wsm-confirm-project-btn" class="popover-primary-btn">Create Project</button>

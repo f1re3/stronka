@@ -1,3 +1,21 @@
 zrobic app maker
 
 przygotowac strone pod platnosci
+co trzeba zrobic(
+    dodac wiecej modeli (darowy haiku 5.5 pro sonnet 5.5 doplata za opusa 5.5 bizensowe opus i sonnet)
+    zaktualizowac api na wyzszy model
+    zrobic max tokeny
+    doladowanie kredytow
+    plany(
+        standard - free - haiku 5.5 - WSM(web, frontend) - max 5 promptow na dzien 25 na miesiac 2 projekty max 5 krokow agenta
+        pro - 20$/17$ - sonnet 5.5(+haiku 5.5) - standard + app maker, apka, backend (lokalny serwer w apce, nielimitowane projekty, eksport, github) - max 100 tokenow na mies(100 promptow sonnet)
+        pro + opus - 39$/34$ - wszystko z pro + opus - max 200 tokenow na mies(100 promptow opusa / 200 sonneta)
+        business/team - 49$(os./mies) - wszystko z pro + opus + wspolny workspace, role, prywatne repo organizacji, faktury b2b - max 250 tokenow na miesiac(wspolne dla zespolu)
+        enterprise - 249$+(wycena indywidualna) - wszystko z business + sso/saml, sla, opcja byok - max 1200+ tokenow na mies
+    )
+)
+
+dodac backend
+
+ciasteczka
+

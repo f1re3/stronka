@@ -3,14 +3,25 @@
    AI Helper — Home Page (Minimal Matte Developer UI)
    ========================================================= */
 
+body {
+  background-color: var(--bg-obsidian);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.036) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+html.light-mode body,
+body.light-mode {
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.055) 1px, transparent 1px);
+}
+
 main#home-main {
   width: 100%;
   max-width: var(--home-max);
   margin: 0 auto;
-  padding: 52px var(--home-gutter) 84px;
+  padding: 46px var(--home-gutter) 80px;
   display: flex;
   flex-direction: column;
-  gap: 56px;
+  gap: 52px;
 }
 
 .footer-inner {
@@ -40,16 +51,20 @@ main#home-main {
   align-items: center;
   gap: 7px;
   margin-bottom: 16px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .hero-eyebrow-icon {
-  color: var(--text-secondary);
+  color: var(--accent-amber);
   font-size: 11px;
 }
 
@@ -78,22 +93,22 @@ main#home-main {
 }
 
 .btn-primary-solid {
-  height: 38px;
-  padding: 0 16px;
+  height: 36px;
+  padding: 0 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
   border: 1px solid var(--btn-primary-bg);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  transition: background-color 0.14s ease, transform 0.12s ease;
 }
 
 .btn-primary-solid:hover {
@@ -105,22 +120,22 @@ main#home-main {
 }
 
 .btn-secondary-outline {
-  height: 38px;
-  padding: 0 16px;
+  height: 36px;
+  padding: 0 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   background: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .btn-secondary-outline:hover {
@@ -128,32 +143,50 @@ main#home-main {
   border-color: var(--border-strong);
 }
 
-/* Right: Matte IDE + Live Preview Window */
+/* Right: Matte IDE + Live Preview Window (matched to App Maker & Website Maker) */
 .hero-preview-window {
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
 }
 
+html.light-mode .hero-preview-window,
 body.light-mode .hero-preview-window {
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.07);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07);
 }
 
 .preview-window-bar {
   height: 38px;
-  padding: 0 14px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   gap: 6px;
   border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-input);
+  background: var(--bg-surface-2);
 }
+
+.preview-win-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 6px;
+}
+
+.preview-win-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.preview-win-dots span:nth-child(1) { background: #ef4444; opacity: 0.78; }
+.preview-win-dots span:nth-child(2) { background: #f59e0b; opacity: 0.78; }
+.preview-win-dots span:nth-child(3) { background: #22c55e; opacity: 0.78; }
 
 .preview-tab {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 9px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -161,43 +194,67 @@ body.light-mode .hero-preview-window {
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--text-muted);
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .preview-tab:hover {
-  color: var(--text-secondary);
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+html.light-mode .preview-tab:hover,
+body.light-mode .preview-tab:hover {
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .preview-tab.active {
   color: var(--text-primary);
-  background: var(--bg-surface-2);
-  border-color: var(--border-subtle);
+  background: var(--bg-surface);
+  border-color: var(--border-default);
+}
+
+.preview-status-pill {
+  margin-left: auto;
+  height: 22px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--status-green);
 }
 
 .preview-tab-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent-amber);
+  background: var(--status-green);
 }
 
 .preview-window-body {
   display: grid;
-  grid-template-columns: 1.12fr 0.88fr;
-  min-height: 218px;
+  grid-template-columns: 1.15fr 0.85fr;
+  min-height: 228px;
 }
 
 .preview-code-pane {
-  padding: 14px 16px;
+  padding: 14px 14px;
+  background: var(--bg-input);
   border-right: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.7;
   color: var(--text-secondary);
-  overflow: hidden;
+  overflow: auto;
 }
 
 .code-line {
@@ -220,16 +277,24 @@ body.light-mode .hero-preview-window {
 .ck-prop { color: #c4b5a0; }
 .ck-val { color: #d4d4d8; }
 
-body.light-mode .ck-tag { color: #b45309; }
-body.light-mode .ck-str { color: #15803d; }
-body.light-mode .ck-prop { color: #52525b; }
-body.light-mode .ck-val { color: #18181b; }
+html.light-mode .ck-tag, body.light-mode .ck-tag { color: #b45309; }
+html.light-mode .ck-attr, body.light-mode .ck-attr { color: #52525b; }
+html.light-mode .ck-str, body.light-mode .ck-str { color: #15803d; }
+html.light-mode .ck-prop, body.light-mode .ck-prop { color: #52525b; }
+html.light-mode .ck-val, body.light-mode .ck-val { color: #18181b; }
 
 .preview-render-pane {
   padding: 14px;
-  background: var(--bg-input);
+  background-color: var(--bg-obsidian);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 14px 14px;
   display: flex;
   flex-direction: column;
+}
+
+html.light-mode .preview-render-pane,
+body.light-mode .preview-render-pane {
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
 }
 
 .mini-browser {
@@ -300,24 +365,38 @@ body.light-mode .ck-val { color: #18181b; }
 }
 
 .launcher-card {
-  padding: 22px 24px;
+  padding: 20px 22px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 24px;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  gap: 20px;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s var(--ease-out);
+}
+
+html.light-mode .launcher-card,
+html.light-mode .project-card,
+html.light-mode .plan-card,
+html.light-mode .comparison-table-wrap,
+body.light-mode .launcher-card,
+body.light-mode .project-card,
+body.light-mode .plan-card,
+body.light-mode .comparison-table-wrap {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.045);
 }
 
 .launcher-card:hover {
   border-color: var(--border-strong);
   background: #131317;
+  transform: translateY(-1px);
 }
 
+html.light-mode .launcher-card:hover,
 body.light-mode .launcher-card:hover {
-  background: #fcfcfd;
+  background: var(--bg-surface-2);
 }
 
 .launcher-head {
@@ -372,8 +451,8 @@ body.light-mode .launcher-card:hover {
 }
 
 .launcher-action-btn {
-  height: 32px;
-  padding: 0 13px;
+  height: 30px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -381,10 +460,10 @@ body.light-mode .launcher-card:hover {
   background: var(--bg-surface-2);
   border: 1px solid var(--border-default);
   color: var(--text-primary);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .launcher-action-btn:hover {
@@ -426,31 +505,35 @@ body.light-mode .launcher-card:hover {
 }
 
 .projects-count-label {
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 11px;
+  color: var(--text-secondary);
 }
 
 .new-project-btn {
-  height: 32px;
-  padding: 0 12px;
+  height: 30px;
+  padding: 0 11px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  background: var(--btn-primary-bg);
+  border: 1px solid var(--btn-primary-bg);
   border-radius: var(--radius-sm);
-  color: var(--text-primary);
+  color: var(--btn-primary-text);
   font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .new-project-btn:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--border-strong);
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
 }
 
 .projects-grid {
@@ -460,19 +543,21 @@ body.light-mode .launcher-card:hover {
 }
 
 .project-card {
-  padding: 16px 18px;
+  padding: 15px 16px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
-  transition: border-color 0.15s ease;
+  gap: 14px;
+  transition: border-color 0.15s ease, transform 0.15s var(--ease-out);
 }
 
 .project-card:hover {
   border-color: var(--border-strong);
+  transform: translateY(-1px);
 }
 
 .project-card-top {
@@ -599,48 +684,58 @@ body.light-mode .launcher-card:hover {
   text-align: center;
 }
 
-/* Billing Period Segmented Toggle */
+/* Billing Period Segmented Toggle (matched to App Maker / Website Maker) */
 .billing-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 32px;
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 30px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
 
 .billing-opt {
-  height: 30px;
+  height: 28px;
   padding: 0 12px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
 }
 
-.billing-opt.active {
-  background: var(--bg-surface-hover);
-  border-color: var(--border-default);
+.billing-opt:hover {
   color: var(--text-primary);
 }
 
+.billing-opt.active {
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-weight: 600;
+}
+
 .save-badge {
-  padding: 2px 7px;
+  padding: 1px 6px;
   border-radius: var(--radius-pill);
   background: var(--accent-amber);
   color: #09090b;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
+}
+
+html.light-mode .save-badge,
+body.light-mode .save-badge {
+  color: #ffffff;
 }
 
 /* 3-Column Pricing Cards */
@@ -648,15 +743,16 @@ body.light-mode .launcher-card:hover {
   width: 100%;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  gap: 16px;
   align-items: stretch;
 }
 
 .plan-card {
-  padding: 26px 24px;
+  padding: 24px 22px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   display: flex;
   flex-direction: column;
 }
@@ -669,6 +765,7 @@ body.light-mode .launcher-card:hover {
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
 }
 
+html.light-mode .plan-card.plan-pro,
 body.light-mode .plan-card.plan-pro {
   box-shadow: 0 12px 32px rgba(217, 119, 6, 0.12);
 }
@@ -735,18 +832,18 @@ body.light-mode .plan-card.plan-pro {
 
 .plan-cta {
   width: 100%;
-  height: 38px;
-  margin-bottom: 22px;
-  border-radius: var(--radius-md);
+  height: 36px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .plan-cta-outline {
@@ -822,20 +919,21 @@ body.light-mode .plan-card.plan-pro {
   overflow-x: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
 }
 
 .comparison-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 12.5px;
   text-align: left;
   min-width: 640px;
 }
 
 .comparison-table th,
 .comparison-table td {
-  padding: 13px 18px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -845,9 +943,9 @@ body.light-mode .plan-card.plan-pro {
 
 .comparison-table thead th {
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-primary);
-  background: var(--bg-input);
+  background: var(--bg-surface-2);
 }
 
 .col-pro {
@@ -931,12 +1029,14 @@ body.light-mode .plan-card.plan-pro {
   align-items: center;
   z-index: 800;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.18s ease;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
 }
 
 .home-modal-overlay.open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -970,7 +1070,6 @@ body.light-mode .plan-card.plan-pro {
   color: var(--text-primary);
   font-family: inherit;
   font-size: 13.5px;
-  outline: none;
   transition: border-color 0.15s ease;
 }
 
@@ -978,15 +1077,23 @@ body.light-mode .plan-card.plan-pro {
   border-color: var(--border-strong);
 }
 
+.home-modal-input:focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 2px;
+}
+
 .home-projects-empty {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    padding: 36px 24px;
-    text-align: center;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 36px 24px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-default);
+  background: var(--bg-surface);
+  text-align: center;
 }
 
 .home-projects-empty p {
@@ -1015,9 +1122,10 @@ body.light-mode .plan-card.plan-pro {
 }
 
 .type-choice.active {
-  background: var(--bg-surface-hover);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-weight: 600;
 }
 
 .home-modal-actions {

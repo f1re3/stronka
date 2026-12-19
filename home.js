@@ -10,18 +10,18 @@
 
   const snippets = {
     html: [
-      '<span class="ck-tag"><!DOCTYPE html></span>',
-      '<span class="ck-tag"><html</span> <span class="ck-attr">lang</span>=<span class="ck-str">"en"</span><span class="ck-tag">></span>',
-      '  <span class="ck-tag"><head></span>',
-      '    <span class="ck-tag"><meta</span> <span class="ck-attr">charset</span>=<span class="ck-str">"UTF-8"</span><span class="ck-tag">></span>',
-      '    <span class="ck-tag"><meta</span> <span class="ck-attr">name</span>=<span class="ck-str">"viewport"</span><span class="ck-tag">></span>',
-      '    <span class="ck-tag"><link</span> <span class="ck-attr">rel</span>=<span class="ck-str">"stylesheet"</span> <span class="ck-attr">href</span>=<span class="ck-str">"style.css"</span><span class="ck-tag">></span>',
-      '  <span class="ck-tag"></head></span>',
-      '  <span class="ck-tag"><body></span>',
-      '    <span class="ck-tag"><main</span> <span class="ck-attr">class</span>=<span class="ck-str">"workspace"</span><span class="ck-tag">></span>',
-      '      <span class="ck-tag"><button></span>Launch<span class="ck-tag"></button></span>',
-      '    <span class="ck-tag"></main></span>',
-      '  <span class="ck-tag"></body></span>'
+      '<span class="ck-tag">&lt;!DOCTYPE html&gt;</span>',
+      '<span class="ck-tag">&lt;html</span> <span class="ck-attr">lang</span>=<span class="ck-str">"en"</span><span class="ck-tag">&gt;</span>',
+      '  <span class="ck-tag">&lt;head&gt;</span>',
+      '    <span class="ck-tag">&lt;meta</span> <span class="ck-attr">charset</span>=<span class="ck-str">"UTF-8"</span><span class="ck-tag">&gt;</span>',
+      '    <span class="ck-tag">&lt;meta</span> <span class="ck-attr">name</span>=<span class="ck-str">"viewport"</span><span class="ck-tag">&gt;</span>',
+      '    <span class="ck-tag">&lt;link</span> <span class="ck-attr">rel</span>=<span class="ck-str">"stylesheet"</span> <span class="ck-attr">href</span>=<span class="ck-str">"style.css"</span><span class="ck-tag">&gt;</span>',
+      '  <span class="ck-tag">&lt;/head&gt;</span>',
+      '  <span class="ck-tag">&lt;body&gt;</span>',
+      '    <span class="ck-tag">&lt;main</span> <span class="ck-attr">class</span>=<span class="ck-str">"workspace"</span><span class="ck-tag">&gt;</span>',
+      '      <span class="ck-tag">&lt;button&gt;</span>Launch<span class="ck-tag">&lt;/button&gt;</span>',
+      '    <span class="ck-tag">&lt;/main&gt;</span>',
+      '  <span class="ck-tag">&lt;/body&gt;</span>'
     ],
     css: [
       '<span class="ck-tag">.workspace</span> {',
@@ -53,8 +53,12 @@
       tab.addEventListener('click', () => {
         const target = tab.dataset.snippet;
         if (!target) return;
-        heroTabs.forEach((t) => t.classList.remove('active'));
+        heroTabs.forEach((t) => {
+          t.classList.remove('active');
+          t.setAttribute('aria-pressed', 'false');
+        });
         tab.classList.add('active');
+        tab.setAttribute('aria-pressed', 'true');
         renderHeroSnippet(target);
       });
     });
@@ -72,8 +76,12 @@
   billingBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const cycle = btn.dataset.cycle;
-      billingBtns.forEach((b) => b.classList.remove('active'));
+      billingBtns.forEach((b) => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
       btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
 
       if (cycle === 'yearly') {
         if (proPriceEl) proPriceEl.textContent = '$180';
@@ -95,14 +103,16 @@
     });
   });
 
-  // Feedback na przycisku Enterprise
+  // Feedback na przycisku Enterprise (bez nadpisywania etykiety przy szybkim klikaniu)
   const upgradeTeamBtn = document.getElementById('upgrade-team-btn');
   if (upgradeTeamBtn) {
+    const defaultTeamLabel = upgradeTeamBtn.textContent;
+    let teamResetTimer = null;
     upgradeTeamBtn.addEventListener('click', () => {
-      const prev = upgradeTeamBtn.textContent;
+      clearTimeout(teamResetTimer);
       upgradeTeamBtn.textContent = 'Sales Contact Demo Ready';
-      setTimeout(() => {
-        upgradeTeamBtn.textContent = prev;
+      teamResetTimer = setTimeout(() => {
+        upgradeTeamBtn.textContent = defaultTeamLabel;
       }, 2000);
     });
   }
